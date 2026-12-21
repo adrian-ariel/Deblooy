@@ -21,7 +21,9 @@ Otimizador de Windows em formato de app desktop: interface em **HTML, CSS e Java
 - **Plano de energia**: ativa o perfil Alto Desempenho.
 - **Aba Limpeza de disco**: cartões separados para limpar só o que você quiser (`%TEMP%`, Windows Temp, Prefetch, cache do Windows Update, D3DSCache, WER, Lixeira, miniaturas, WinSxS, Limpeza de Disco, hibernação, TRIM e desfragmentação), cada um com exemplo prático, comando executado e aviso.
 - **Aba Otimizações**: todas as otimizações individuais organizadas por nível (baixo, médio, alto), energia, restauração padrão e diagnóstico/reparo, com filtros, exemplo de quando usar, comando de terminal e marcação **Aplicado** para o que já foi executado.
-- **Guia "Comandos e explicações"**: mostra exatamente o comando de terminal executado por cada botão e por cada função, o que faz, um exemplo prático, avisos, se pede administrador/reinício e permite executar cada ação individualmente.
+- **Modo expert**: botão no topo que mostra ou oculta os comandos de terminal. Desligado (padrão), os cartões e o guia exibem só descrições e exemplos; ativado, aparecem os comandos executados, detalhes técnicos e a saída bruta do terminal.
+- **Inicialização e RAM com ícones**: as listas de programas que iniciam com o Windows e de processos que mais consomem RAM mostram nome e ícone de cada app (ícone genérico quando não é possível encontrar o ícone). Comando e caminho só aparecem no Modo expert.
+- **Guia "Comandos e explicações"**: mostra exatamente o comando de terminal executado por cada botão e por cada função (com o Modo expert ativado), o que faz, um exemplo prático, avisos, se pede administrador/reinício e permite executar cada ação individualmente.
 - **Todos os comandos do guia**: segurança/backup, limpeza de armazenamento, planos de energia, otimizações em níveis baixo/médio/alto, restauração completa do padrão do Windows e extras de rede/diagnóstico (reset de rede, DISM + SFC, top RAM, inicialização, ping e uso de disco).
 - **Administrador (UAC)**: ações que precisam de privilégio elevado se relançam automaticamente como administrador via `Start-Process -Verb RunAs`; o resultado é devolvido ao app por arquivos temporários.
 - **Instalador único**: o `.exe` gerado leva o Electron e o backend C# (self-contained), sem exigir nada instalado no outro PC.
@@ -162,7 +164,8 @@ Exemplo: uma ação `exemplo`.
 
 - A tela nunca manda o texto do comando para o `main.js`, só o nome da ação (`"temp"`, `"dns"`, ...).
 - O `main.js` valida o nome contra `ACOES_PERMITIDAS`, e o C# valida de novo no `switch`.
-- O `preload.js` expõe apenas `executar(acao)` e `stats()`; a tela não tem acesso ao Node (`nodeIntegration` fica desligado, que é o padrão).
+- O `preload.js` expõe apenas `executar(acao)`, `stats()` e `icone(caminho)`; a tela não tem acesso ao Node (`nodeIntegration` fica desligado, que é o padrão).
+- O `icone(caminho)` só lê ícones de arquivos existentes com extensões permitidas (`.exe`, `.lnk`, `.ico`, `.cmd`, `.bat`, `.msc`, `.cpl`) usando `app.getFileIcon`, sem executar nada.
 - Ações que exigem administrador são relançadas com UAC pelo próprio `backend.exe`; o app nunca recebe comandos livres da tela, apenas nomes de ações permitidas.
 - Não adicione comandos que recebam texto livre da tela, e não carregue páginas externas dentro do app.
 
