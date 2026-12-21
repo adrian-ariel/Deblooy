@@ -55,6 +55,9 @@ Debooy/
 ├── backend/
 │   ├── backend.csproj  projeto C# (console)
 │   └── limpar.cs       comandos: temp, miniaturas, dns, lixeira
+├── build/
+│   ├── icon.ico        ícone do app (exe, instalador e janela)
+│   └── icon.png        versão 256x256 do mesmo ícone
 ├── main.js             processo principal do Electron (janela + IPC)
 ├── preload.js          ponte segura entre a tela e o main.js
 ├── package.json        scripts e configuração do electron-builder
