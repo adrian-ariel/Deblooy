@@ -123,7 +123,11 @@ ipcMain.handle('stats', async () => {
 
 app.whenReady().then(() => {
   const win = new BrowserWindow({
-    webPreferences: { preload: path.join(__dirname, 'preload.js') },
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      // Mantém o monitoramento de CPU/RAM/disco ativo mesmo com a janela em segundo plano.
+      backgroundThrottling: false
+    },
     icon,
     width: 1120,
     height: 780,

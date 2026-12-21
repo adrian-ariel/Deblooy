@@ -1666,7 +1666,11 @@ sfc /scannow`,
     barEl.style.width = `${limitado}%`;
   }
 
+  let statsEmAndamento = false;
+
   async function atualizarStats() {
+    if (statsEmAndamento) return;
+    statsEmAndamento = true;
     try {
       const stats = await window.api.stats();
       ultimoStats = stats;
@@ -1677,6 +1681,8 @@ sfc /scannow`,
       atualizarSaude();
     } catch {
       // sem estatísticas: mantém os valores atuais
+    } finally {
+      statsEmAndamento = false;
     }
   }
 
@@ -1730,6 +1736,8 @@ sfc /scannow`,
     } finally {
       executando = false;
       bloquearBotoes(false);
+      // Ações como limpeza/otimização podem mudar o uso de disco/RAM: atualiza já.
+      atualizarStats();
     }
   }
 
@@ -1777,5 +1785,10 @@ sfc /scannow`,
   renderizarOtimizacoes("todos");
   atualizarSaude();
   atualizarStats();
-  window.setInterval(atualizarStats, 4000);
+  // Atualiza o uso de CPU, RAM e disco a cada 1 segundo, continuamente.
+  window.setInterval(atualizarStats, 1000);
+  window.addEventListener("focus", atualizarStats);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) atualizarStats();
+  });
 })();

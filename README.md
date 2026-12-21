@@ -13,6 +13,7 @@ Otimizador de Windows em formato de app desktop: interface em **HTML, CSS e Java
 ## Funcionalidades
 
 - **Painel principal** no layout de dashboard: saúde do PC, botão **Otimizar tudo**, **Criar ponto de restauração**, cartões de otimização e estatísticas ao vivo de CPU, RAM e disco.
+- **Estatísticas ao vivo**: CPU, RAM e disco são atualizados a cada 1 segundo, inclusive com a janela em segundo plano ou atrás de outra janela (e imediatamente após executar uma ação).
 - **Limpar temporários**: `%TEMP%`, `C:\Windows\Temp`, Prefetch, cache do Windows Update, shaders do DirectX (`D3DSCache`), relatórios de erro (WER) e miniaturas do Explorer.
 - **Inicialização**: lista os programas que iniciam com o Windows para diagnosticar o boot.
 - **Modo Gamer**: Modo de Jogo, Game DVR desativado, HAGS, prioridade de jogos/rede, mouse 1:1, limpeza de DNS e plano Alto Desempenho.
