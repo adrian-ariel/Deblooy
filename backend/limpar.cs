@@ -55,19 +55,19 @@ static int ExecutarAcao(string acao)
         // --- Limpeza de armazenamento ---
         "temp" => ExecutarCmds(
             "Temporários do usuário limpos.",
-            Ps("Limpar %TEMP%", """Remove-Item -Path "$env:TEMP\*" -Recurse -Force -ErrorAction SilentlyContinue""")),
+            PsLimpeza("Limpar %TEMP%", """Remove-Item -Path "$env:TEMP\*" -Recurse -Force -ErrorAction SilentlyContinue""")),
 
         "temp-windows" => ExecutarCmds(
             "Temporários do Windows limpos.",
-            Ps("Limpar C:\\Windows\\Temp", """Remove-Item -Path "C:\Windows\Temp\*" -Recurse -Force -ErrorAction SilentlyContinue""")),
+            PsLimpeza("Limpar C:\\Windows\\Temp", """Remove-Item -Path "C:\Windows\Temp\*" -Recurse -Force -ErrorAction SilentlyContinue""")),
 
         "prefetch" => ExecutarCmds(
             "Cache do Prefetch limpo.",
-            Ps("Limpar Prefetch", """Remove-Item -Path "C:\Windows\Prefetch\*" -Recurse -Force -ErrorAction SilentlyContinue""")),
+            PsLimpeza("Limpar Prefetch", """Remove-Item -Path "C:\Windows\Prefetch\*" -Recurse -Force -ErrorAction SilentlyContinue""")),
 
         "update-cache" => ExecutarCmds(
             "Cache do Windows Update limpo e serviços religados.",
-            Ps("Limpar SoftwareDistribution", """
+            PsLimpeza("Limpar SoftwareDistribution", """
                 $ErrorActionPreference = 'Stop'
                 try {
                     Stop-Service -Name wuauserv, bits -Force
@@ -79,11 +79,11 @@ static int ExecutarAcao(string acao)
 
         "d3d-cache" => ExecutarCmds(
             "Cache de shaders do DirectX limpo.",
-            Ps("Limpar D3DSCache", """Remove-Item -Path "$env:LOCALAPPDATA\D3DSCache\*" -Recurse -Force -ErrorAction SilentlyContinue""")),
+            PsLimpeza("Limpar D3DSCache", """Remove-Item -Path "$env:LOCALAPPDATA\D3DSCache\*" -Recurse -Force -ErrorAction SilentlyContinue""")),
 
         "wer" => ExecutarCmds(
             "Relatórios de erro do Windows limpos.",
-            Ps("Limpar WER", """
+            PsLimpeza("Limpar WER", """
                 Remove-Item -Path "C:\ProgramData\Microsoft\Windows\WER\ReportArchive\*" -Recurse -Force -ErrorAction SilentlyContinue
                 Remove-Item -Path "C:\ProgramData\Microsoft\Windows\WER\ReportQueue\*" -Recurse -Force -ErrorAction SilentlyContinue
                 """)),
@@ -235,13 +235,13 @@ static int ExecutarAcao(string acao)
             "Apps em segundo plano reativados.",
             Ps("Reativar apps em segundo plano", """
                 $ErrorActionPreference = 'Stop'
+                New-Item -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications" -Force | Out-Null
                 Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications" -Name "GlobalUserDisabled" -Value 0 -Type DWord -Force
                 """)),
 
         "restore-throttling" => ExecutarCmds(
             "Power Throttling restaurado ao padrão.",
-            Ps("Restaurar Power Throttling", """
-                $ErrorActionPreference = 'Stop'
+            PsLimpeza("Restaurar Power Throttling", """
                 Remove-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling" -Name "PowerThrottlingOff" -ErrorAction SilentlyContinue
                 """)),
 
@@ -249,7 +249,9 @@ static int ExecutarAcao(string acao)
             "Xbox Game Bar e gravação DVR reativados.",
             Ps("Reativar Game Bar e DVR", """
                 $ErrorActionPreference = 'Stop'
+                New-Item -Path "HKCU:\System\GameConfigStore" -Force | Out-Null
                 Set-ItemProperty -Path "HKCU:\System\GameConfigStore" -Name "GameDVR_Enabled" -Value 1 -Type DWord -Force
+                New-Item -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR" -Force | Out-Null
                 Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR" -Name "AppCaptureEnabled" -Value 1 -Type DWord -Force
                 """)),
 
@@ -305,15 +307,17 @@ static int ExecutarAcao(string acao)
                 """),
             Ps("Reativar apps em segundo plano", """
                 $ErrorActionPreference = 'Stop'
+                New-Item -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications" -Force | Out-Null
                 Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications" -Name "GlobalUserDisabled" -Value 0 -Type DWord -Force
                 """),
-            Ps("Restaurar Power Throttling", """
-                $ErrorActionPreference = 'Stop'
+            PsLimpeza("Restaurar Power Throttling", """
                 Remove-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling" -Name "PowerThrottlingOff" -ErrorAction SilentlyContinue
                 """),
             Ps("Reativar Game Bar e DVR", """
                 $ErrorActionPreference = 'Stop'
+                New-Item -Path "HKCU:\System\GameConfigStore" -Force | Out-Null
                 Set-ItemProperty -Path "HKCU:\System\GameConfigStore" -Name "GameDVR_Enabled" -Value 1 -Type DWord -Force
+                New-Item -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR" -Force | Out-Null
                 Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR" -Name "AppCaptureEnabled" -Value 1 -Type DWord -Force
                 """),
             Ps("Desativar HAGS", """
@@ -384,10 +388,10 @@ static int ExecutarAcao(string acao)
         // --- Ações compostas usadas pelos botões do painel ---
         "clean-temp" => ExecutarCmds(
             "Limpeza concluída: temporários, miniaturas, Prefetch, cache do Windows Update, shaders e relatórios de erro.",
-            Ps("Limpar %TEMP%", """Remove-Item -Path "$env:TEMP\*" -Recurse -Force -ErrorAction SilentlyContinue"""),
-            Ps("Limpar C:\\Windows\\Temp", """Remove-Item -Path "C:\Windows\Temp\*" -Recurse -Force -ErrorAction SilentlyContinue"""),
-            Ps("Limpar Prefetch", """Remove-Item -Path "C:\Windows\Prefetch\*" -Recurse -Force -ErrorAction SilentlyContinue"""),
-            Ps("Limpar SoftwareDistribution", """
+            PsLimpeza("Limpar %TEMP%", """Remove-Item -Path "$env:TEMP\*" -Recurse -Force -ErrorAction SilentlyContinue"""),
+            PsLimpeza("Limpar C:\\Windows\\Temp", """Remove-Item -Path "C:\Windows\Temp\*" -Recurse -Force -ErrorAction SilentlyContinue"""),
+            PsLimpeza("Limpar Prefetch", """Remove-Item -Path "C:\Windows\Prefetch\*" -Recurse -Force -ErrorAction SilentlyContinue"""),
+            PsLimpeza("Limpar SoftwareDistribution", """
                 $ErrorActionPreference = 'Stop'
                 try {
                     Stop-Service -Name wuauserv, bits -Force
@@ -396,12 +400,12 @@ static int ExecutarAcao(string acao)
                     Start-Service -Name wuauserv, bits -ErrorAction SilentlyContinue
                 }
                 """),
-            Ps("Limpar D3DSCache", """Remove-Item -Path "$env:LOCALAPPDATA\D3DSCache\*" -Recurse -Force -ErrorAction SilentlyContinue"""),
-            Ps("Limpar WER", """
+            PsLimpeza("Limpar D3DSCache", """Remove-Item -Path "$env:LOCALAPPDATA\D3DSCache\*" -Recurse -Force -ErrorAction SilentlyContinue"""),
+            PsLimpeza("Limpar WER", """
                 Remove-Item -Path "C:\ProgramData\Microsoft\Windows\WER\ReportArchive\*" -Recurse -Force -ErrorAction SilentlyContinue
                 Remove-Item -Path "C:\ProgramData\Microsoft\Windows\WER\ReportQueue\*" -Recurse -Force -ErrorAction SilentlyContinue
                 """),
-            Ps("Limpar miniaturas", """
+            PsLimpeza("Limpar miniaturas", """
                 Remove-Item -Path "$env:LOCALAPPDATA\Microsoft\Windows\Explorer\thumbcache_*.db" -Force -ErrorAction SilentlyContinue
                 Remove-Item -Path "$env:LOCALAPPDATA\Microsoft\Windows\Explorer\iconcache_*.db" -Force -ErrorAction SilentlyContinue
                 """)),
@@ -451,10 +455,10 @@ static int ExecutarAcao(string acao)
 
         "optimize-all" => ExecutarCmds(
             "Otimização completa concluída. Reinicie o computador para aplicar todos os ajustes.",
-            Ps("Limpar %TEMP%", """Remove-Item -Path "$env:TEMP\*" -Recurse -Force -ErrorAction SilentlyContinue"""),
-            Ps("Limpar C:\\Windows\\Temp", """Remove-Item -Path "C:\Windows\Temp\*" -Recurse -Force -ErrorAction SilentlyContinue"""),
-            Ps("Limpar Prefetch", """Remove-Item -Path "C:\Windows\Prefetch\*" -Recurse -Force -ErrorAction SilentlyContinue"""),
-            Ps("Limpar SoftwareDistribution", """
+            PsLimpeza("Limpar %TEMP%", """Remove-Item -Path "$env:TEMP\*" -Recurse -Force -ErrorAction SilentlyContinue"""),
+            PsLimpeza("Limpar C:\\Windows\\Temp", """Remove-Item -Path "C:\Windows\Temp\*" -Recurse -Force -ErrorAction SilentlyContinue"""),
+            PsLimpeza("Limpar Prefetch", """Remove-Item -Path "C:\Windows\Prefetch\*" -Recurse -Force -ErrorAction SilentlyContinue"""),
+            PsLimpeza("Limpar SoftwareDistribution", """
                 $ErrorActionPreference = 'Stop'
                 try {
                     Stop-Service -Name wuauserv, bits -Force
@@ -463,12 +467,12 @@ static int ExecutarAcao(string acao)
                     Start-Service -Name wuauserv, bits -ErrorAction SilentlyContinue
                 }
                 """),
-            Ps("Limpar D3DSCache", """Remove-Item -Path "$env:LOCALAPPDATA\D3DSCache\*" -Recurse -Force -ErrorAction SilentlyContinue"""),
-            Ps("Limpar WER", """
+            PsLimpeza("Limpar D3DSCache", """Remove-Item -Path "$env:LOCALAPPDATA\D3DSCache\*" -Recurse -Force -ErrorAction SilentlyContinue"""),
+            PsLimpeza("Limpar WER", """
                 Remove-Item -Path "C:\ProgramData\Microsoft\Windows\WER\ReportArchive\*" -Recurse -Force -ErrorAction SilentlyContinue
                 Remove-Item -Path "C:\ProgramData\Microsoft\Windows\WER\ReportQueue\*" -Recurse -Force -ErrorAction SilentlyContinue
                 """),
-            Ps("Limpar miniaturas", """
+            PsLimpeza("Limpar miniaturas", """
                 Remove-Item -Path "$env:LOCALAPPDATA\Microsoft\Windows\Explorer\thumbcache_*.db" -Force -ErrorAction SilentlyContinue
                 Remove-Item -Path "$env:LOCALAPPDATA\Microsoft\Windows\Explorer\iconcache_*.db" -Force -ErrorAction SilentlyContinue
                 """),
@@ -685,6 +689,12 @@ static Cmd Ps(string nome, string script)
         "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", completo
     });
 }
+
+// Para scripts de limpeza que usam -ErrorAction SilentlyContinue: arquivos em uso
+// ou pastas vazias fazem o PowerShell terminar com código 1 mesmo sem falha real.
+// O "exit 0" no final garante sucesso quando o script chega até o fim; erros com
+// $ErrorActionPreference = 'Stop' ainda interrompem antes e retornam código diferente de 0.
+static Cmd PsLimpeza(string nome, string script) => Ps(nome, script + "\nexit 0");
 
 static Cmd Exe(string nome, string exe, params string[] args) => new(nome, exe, args);
 
