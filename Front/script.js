@@ -1,365 +1,1256 @@
 (() => {
   "use strict";
 
-  // Referências do DOM
-  const app = document.getElementById("app");
-  const brandName = document.getElementById("brand-name");
-  const cleanBtn = document.getElementById("clean-btn");
-  const btnPercent = document.getElementById("btn-percent");
-  const statusText = document.getElementById("status-text");
-  const progressBar = document.getElementById("progress-bar");
-  const rippleLayer = document.getElementById("ripple-layer");
-  const canvas = document.getElementById("fx-canvas");
-  const quickButtons = Array.from(document.querySelectorAll(".chip-btn[data-acao]"));
-  const ctx = canvas.getContext("2d");
-
-  const CIRCUMFERENCE = 2 * Math.PI * 110;
-  const RESET_DELAY_MS = 3000;
-
-  // Ações que o backend.exe sabe executar (mesmos nomes usados no C# e no main.js)
-  const ACOES = {
-    temp: { status: "Limpando temporários..." },
-    miniaturas: { status: "Limpando miniaturas..." },
-    dns: { status: "Limpando cache DNS..." },
-    lixeira: { status: "Esvaziando lixeira..." },
+  // ===== Comandos exibidos no guia (os mesmos executados pelo backend C#) =====
+  const CMD = {
+    restoreEnable: String.raw`Enable-ComputerRestore -Drive "C:\"`,
+    restorePoint: String.raw`Checkpoint-Computer -Description "Antes da Otimizacao" -RestorePointType "MODIFY_SETTINGS"`,
+    temp: String.raw`Remove-Item -Path "$env:TEMP\*" -Recurse -Force -ErrorAction SilentlyContinue`,
+    tempWindows: String.raw`Remove-Item -Path "C:\Windows\Temp\*" -Recurse -Force -ErrorAction SilentlyContinue`,
+    prefetch: String.raw`Remove-Item -Path "C:\Windows\Prefetch\*" -Recurse -Force -ErrorAction SilentlyContinue`,
+    updateCache: String.raw`Stop-Service -Name wuauserv, bits -Force
+Remove-Item -Path "C:\Windows\SoftwareDistribution\Download\*" -Recurse -Force -ErrorAction SilentlyContinue
+Start-Service -Name wuauserv, bits`,
+    d3dCache: String.raw`Remove-Item -Path "$env:LOCALAPPDATA\D3DSCache\*" -Recurse -Force -ErrorAction SilentlyContinue`,
+    wer: String.raw`Remove-Item -Path "C:\ProgramData\Microsoft\Windows\WER\ReportArchive\*" -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item -Path "C:\ProgramData\Microsoft\Windows\WER\ReportQueue\*" -Recurse -Force -ErrorAction SilentlyContinue`,
+    lixeira: String.raw`Clear-RecycleBin -Force -ErrorAction SilentlyContinue`,
+    miniaturas: String.raw`C# direto (sem terminal): apaga thumbcache_*.db e iconcache_*.db em %LOCALAPPDATA%\Microsoft\Windows\Explorer`,
+    winsxs: String.raw`dism /online /cleanup-image /startcomponentcleanup`,
+    cleanmgrSet: String.raw`cleanmgr /sageset:1`,
+    cleanmgrRun: String.raw`cleanmgr /sagerun:1`,
+    hibernateOff: String.raw`powercfg -h off`,
+    trim: String.raw`Optimize-Volume -DriveLetter C -ReTrim -Verbose`,
+    defrag: String.raw`Optimize-Volume -DriveLetter D -Defrag -Verbose`,
+    powerList: String.raw`powercfg /list`,
+    powerUltimate: String.raw`powercfg -duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61`,
+    powerHigh: String.raw`powercfg /setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c`,
+    powerBalanced: String.raw`powercfg /setactive 381b4222-f694-41f0-9685-ff5bb260df2e`,
+    powerSaver: String.raw`powercfg /setactive a1841308-3541-4fab-bc81-f71556f20b4a`,
+    gameMode: String.raw`Set-ItemProperty -Path "HKCU:\Software\Microsoft\GameBar" -Name "AllowAutoGameMode" -Value 1 -Type DWord -Force
+Set-ItemProperty -Path "HKCU:\Software\Microsoft\GameBar" -Name "AutoGameModeEnabled" -Value 1 -Type DWord -Force`,
+    dns: String.raw`Clear-DnsClientCache
+(plano B: ipconfig /flushdns)`,
+    visual: String.raw`Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects" -Name "VisualFXSetting" -Value 2 -Type DWord -Force`,
+    backgroundOff: String.raw`New-Item -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications" -Force | Out-Null
+Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications" -Name "GlobalUserDisabled" -Value 1 -Type DWord -Force`,
+    throttlingOff: String.raw`New-Item -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling" -Force | Out-Null
+Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling" -Name "PowerThrottlingOff" -Value 1 -Type DWord -Force`,
+    dvrOff: String.raw`New-Item -Path "HKCU:\System\GameConfigStore" -Force | Out-Null
+Set-ItemProperty -Path "HKCU:\System\GameConfigStore" -Name "GameDVR_Enabled" -Value 0 -Type DWord -Force
+New-Item -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR" -Force | Out-Null
+Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR" -Name "AppCaptureEnabled" -Value 0 -Type DWord -Force`,
+    hagsOn: String.raw`Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers" -Name "HwSchMode" -Value 2 -Type DWord -Force`,
+    networkTweaks: String.raw`$mm = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile"
+Set-ItemProperty -Path $mm -Name "NetworkThrottlingIndex" -Value 0xffffffff -Type DWord -Force
+Set-ItemProperty -Path $mm -Name "SystemResponsiveness" -Value 0 -Type DWord -Force
+$games = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games"
+Set-ItemProperty -Path $games -Name "GPU Priority" -Value 8 -Type DWord -Force
+Set-ItemProperty -Path $games -Name "Priority" -Value 6 -Type DWord -Force
+Set-ItemProperty -Path $games -Name "Scheduling Category" -Value "High" -Type String -Force`,
+    mouseOff: String.raw`Set-ItemProperty -Path "HKCU:\Control Panel\Mouse" -Name "MouseSpeed" -Value "0" -Type String -Force
+Set-ItemProperty -Path "HKCU:\Control Panel\Mouse" -Name "MouseThreshold1" -Value "0" -Type String -Force
+Set-ItemProperty -Path "HKCU:\Control Panel\Mouse" -Name "MouseThreshold2" -Value "0" -Type String -Force`,
+    sysmainOff: String.raw`Stop-Service -Name "SysMain" -Force -ErrorAction SilentlyContinue
+Set-Service -Name "SysMain" -StartupType Disabled`,
+    restorePower: String.raw`powercfg /setactive 381b4222-f694-41f0-9685-ff5bb260df2e
+powercfg -h on`,
+    restoreVisual: String.raw`Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects" -Name "VisualFXSetting" -Value 0 -Type DWord -Force`,
+    restoreBackground: String.raw`Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications" -Name "GlobalUserDisabled" -Value 0 -Type DWord -Force`,
+    restoreThrottling: String.raw`Remove-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling" -Name "PowerThrottlingOff" -ErrorAction SilentlyContinue`,
+    restoreDvr: String.raw`Set-ItemProperty -Path "HKCU:\System\GameConfigStore" -Name "GameDVR_Enabled" -Value 1 -Type DWord -Force
+Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR" -Name "AppCaptureEnabled" -Value 1 -Type DWord -Force`,
+    restoreHags: String.raw`Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers" -Name "HwSchMode" -Value 1 -Type DWord -Force`,
+    restoreMultimedia: String.raw`$mm = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile"
+Set-ItemProperty -Path $mm -Name "NetworkThrottlingIndex" -Value 10 -Type DWord -Force
+Set-ItemProperty -Path $mm -Name "SystemResponsiveness" -Value 20 -Type DWord -Force
+$games = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games"
+Set-ItemProperty -Path $games -Name "GPU Priority" -Value 8 -Type DWord -Force
+Set-ItemProperty -Path $games -Name "Priority" -Value 2 -Type DWord -Force
+Set-ItemProperty -Path $games -Name "Scheduling Category" -Value "Medium" -Type String -Force`,
+    restoreMouse: String.raw`Set-ItemProperty -Path "HKCU:\Control Panel\Mouse" -Name "MouseSpeed" -Value "1" -Type String -Force
+Set-ItemProperty -Path "HKCU:\Control Panel\Mouse" -Name "MouseThreshold1" -Value "6" -Type String -Force
+Set-ItemProperty -Path "HKCU:\Control Panel\Mouse" -Name "MouseThreshold2" -Value "10" -Type String -Force`,
+    restoreSysmain: String.raw`Set-Service -Name "SysMain" -StartupType Automatic
+Start-Service -Name "SysMain"`,
+    networkReset: String.raw`netsh winsock reset
+netsh int ip reset
+ipconfig /release
+ipconfig /renew
+ipconfig /flushdns`,
+    repair: String.raw`DISM /Online /Cleanup-Image /RestoreHealth
+sfc /scannow`,
+    topRam: String.raw`Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 10 Name, @{Name="RAM_MB";Expression={[math]::Round($_.WorkingSet64/1MB,1)}}`,
+    startup: String.raw`Get-CimInstance Win32_StartupCommand | Select-Object Name, Command, Location`,
+    ping: String.raw`ping 8.8.8.8 -n 20`,
+    disk: String.raw`Get-PSDrive -PSProvider FileSystem | Select-Object Name, @{Name="Usado_GB";Expression={[math]::Round($_.Used/1GB,2)}}, @{Name="Livre_GB";Expression={[math]::Round($_.Free/1GB,2)}}`
   };
 
-  // O botão principal roda esta sequência. A lixeira fica de fora de propósito,
-  // porque esvaziar é irreversível e deve ser uma escolha explícita.
-  const ROTINA_COMPLETA = ["temp", "miniaturas", "dns"];
-
-  const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let reducedMotion = motionQuery.matches;
-
-  let currentState = "idle"; // "idle" | "cleaning" | "done"
-  let resetTimer = null;
-
-  let width = 0;
-  let height = 0;
-  let ambientParticles = [];
-  let dirtParticles = [];
-  let confettiParticles = [];
-  let lastFrameTime = 0;
-
-  function animarEntradaTitulo() {
-    const texto = brandName.textContent.trim();
-    brandName.textContent = "";
-
-    [...texto].forEach((letra, indice) => {
-      const span = document.createElement("span");
-      span.className = "brand-letter";
-      span.textContent = letra;
-      span.style.animationDelay = `${0.16 + indice * 0.055}s`;
-      brandName.appendChild(span);
-    });
-  }
-
-  function definirStatus(mensagem) {
-    if (reducedMotion) {
-      statusText.textContent = mensagem;
-      return;
+  // ===== Guia completo de comandos e explicações =====
+  const GRUPOS = [
+    {
+      id: "botoes",
+      titulo: "O que cada botão do painel executa",
+      descricao: "Cada botão do painel chama o backend C# com uma ação. Veja abaixo a ação, os comandos reais e os cuidados.",
+      itens: [
+        {
+          id: "btn-optimize-all",
+          titulo: "Otimizar tudo",
+          acao: "optimize-all",
+          botao: "Executar Otimizar tudo",
+          admin: true,
+          reiniciar: true,
+          descricao: "Executa a sequência recomendada de limpeza e otimização. Pede permissão de administrador uma única vez (UAC).",
+          comandos: [
+            CMD.temp, CMD.tempWindows, CMD.prefetch, CMD.updateCache, CMD.d3dCache, CMD.wer, CMD.miniaturas,
+            CMD.dns, CMD.trim, CMD.gameMode, CMD.visual, CMD.backgroundOff, CMD.throttlingOff,
+            CMD.powerHigh, CMD.dvrOff, CMD.hagsOn, CMD.networkTweaks, CMD.mouseOff
+          ],
+          aviso: "Não inclui ações irreversíveis ou de risco: Lixeira, desativar hibernação, desativar SysMain, desfragmentar HD, resetar rede, DISM/SFC, WinSxS, Limpeza de Disco e Restaurar padrão. Reinicie o PC depois."
+        },
+        {
+          id: "btn-restore-point",
+          titulo: "Criar ponto de restauração",
+          acao: "restore-point",
+          botao: "Executar ponto de restauração",
+          admin: true,
+          descricao: "Ativa a Proteção do Sistema no C: e cria um ponto de restauração chamado \"Antes da Otimizacao\".",
+          comandos: [CMD.restoreEnable, CMD.restorePoint],
+          aviso: "Pede administrador (UAC). O Windows limita a criação de pontos de restauração a um por dia (24h) por padrão."
+        },
+        {
+          id: "btn-clean-temp",
+          titulo: "Limpar temporários",
+          acao: "clean-temp",
+          botao: "Executar limpeza",
+          admin: true,
+          descricao: "Remove temporários do usuário e do Windows, Prefetch, cache do Windows Update, shaders do DirectX, relatórios de erro e miniaturas.",
+          comandos: [CMD.temp, CMD.tempWindows, CMD.prefetch, CMD.updateCache, CMD.d3dCache, CMD.wer, CMD.miniaturas],
+          aviso: "Pede administrador (UAC). A Lixeira não é esvaziada por este botão; use a ação Lixeira na seção 2 (irreversível)."
+        },
+        {
+          id: "btn-startup",
+          titulo: "Inicialização",
+          acao: "startup",
+          botao: "Listar inicialização",
+          descricao: "Lista os programas que iniciam com o Windows para você identificar o que atrasa o boot. Não desativa nada automaticamente.",
+          comandos: [CMD.startup],
+          aviso: "Para desativar, use o Gerenciador de Tarefas (Ctrl+Shift+Esc) > aba Inicialização."
+        },
+        {
+          id: "btn-gamer-mode",
+          titulo: "Modo Gamer",
+          acao: "gamer-mode",
+          botao: "Aplicar Modo Gamer",
+          admin: true,
+          reiniciar: true,
+          descricao: "Aplica os ajustes de jogos: Modo de Jogo, desliga Game DVR, ativa HAGS, prioridade de jogos/rede, remove aceleração do mouse, limpa DNS e ativa Alto Desempenho.",
+          comandos: [CMD.gameMode, CMD.dvrOff, CMD.hagsOn, CMD.networkTweaks, CMD.mouseOff, CMD.dns, CMD.powerHigh],
+          aviso: "Pede administrador (UAC). Reinicie o PC após aplicar. Em GPUs muito antigas o HAGS pode causar instabilidade; use Restaurar padrão para voltar."
+        },
+        {
+          id: "btn-ram-check",
+          titulo: "Liberar memória RAM",
+          acao: "ram-check",
+          botao: "Listar processos",
+          descricao: "Mostra os 10 processos que mais consomem RAM agora. Não encerra nada automaticamente.",
+          comandos: [CMD.topRam],
+          aviso: "Feche os programas desnecessários pelo Gerenciador de Tarefas."
+        },
+        {
+          id: "btn-privacy",
+          titulo: "Privacidade",
+          acao: "privacy",
+          botao: "Aplicar privacidade",
+          descricao: "Impede apps da Microsoft Store de rodarem em segundo plano.",
+          comandos: [CMD.backgroundOff],
+          aviso: "Pode impedir notificações/atualizações em segundo plano de alguns apps da Store. Reversível em Restaurar padrão."
+        },
+        {
+          id: "btn-power",
+          titulo: "Plano de energia",
+          acao: "power",
+          botao: "Ativar Alto Desempenho",
+          descricao: "Ativa o plano de energia Alto Desempenho.",
+          comandos: [CMD.powerHigh],
+          aviso: "Aumenta o consumo de energia; em notebooks pode reduzir a autonomia da bateria."
+        }
+      ]
+    },
+    {
+      id: "seguranca",
+      titulo: "1. Segurança e Backup",
+      descricao: "Recomendado antes de otimizar. As ações pedem permissão de administrador (UAC).",
+      itens: [
+        {
+          id: "restore-enable",
+          titulo: "Ativar Proteção do Sistema",
+          acao: "restore-enable",
+          admin: true,
+          descricao: "Habilita a criação de pontos de restauração no disco C:.",
+          comandos: [CMD.restoreEnable]
+        },
+        {
+          id: "restore-point",
+          titulo: "Criar Ponto de Restauração",
+          acao: "restore-point",
+          admin: true,
+          descricao: "Salva um ponto de retorno caso você queira desfazer todas as alterações feitas no sistema.",
+          comandos: [CMD.restorePoint],
+          aviso: "O Windows cria no máximo um ponto de restauração a cada 24h por padrão."
+        }
+      ]
+    },
+    {
+      id: "limpeza",
+      titulo: "2. Limpeza de Armazenamento",
+      descricao: "Funções separadas para liberar espaço em disco com segurança.",
+      itens: [
+        {
+          id: "temp",
+          titulo: "Limpar arquivos temporários do usuário (%TEMP%)",
+          acao: "temp",
+          descricao: "Apaga sobras de instaladores e programas do seu perfil. Arquivos em uso são ignorados com segurança.",
+          comandos: [CMD.temp]
+        },
+        {
+          id: "temp-windows",
+          titulo: "Limpar arquivos temporários do Windows (C:\\Windows\\Temp)",
+          acao: "temp-windows",
+          admin: true,
+          descricao: "Remove arquivos temporários criados pelo próprio sistema operacional.",
+          comandos: [CMD.tempWindows]
+        },
+        {
+          id: "prefetch",
+          titulo: "Limpar cache do Prefetch",
+          acao: "prefetch",
+          admin: true,
+          descricao: "Remove dados antigos de pré-carregamento de programas. O Windows recria automaticamente apenas os dos apps mais usados.",
+          comandos: [CMD.prefetch]
+        },
+        {
+          id: "update-cache",
+          titulo: "Limpar cache do Windows Update (SoftwareDistribution)",
+          acao: "update-cache",
+          admin: true,
+          demorado: true,
+          descricao: "Para os serviços de atualização, apaga instaladores já baixados/concluídos (libera bastante espaço) e religa os serviços.",
+          comandos: [CMD.updateCache],
+          aviso: "Os serviços wuauserv e bits são parados temporariamente e religados no final."
+        },
+        {
+          id: "d3d-cache",
+          titulo: "Limpar cache de Shaders do DirectX (D3DSCache)",
+          acao: "d3d-cache",
+          descricao: "Remove shaders antigos de jogos que podem causar travadinhas (stuttering) após atualizações de driver de vídeo.",
+          comandos: [CMD.d3dCache]
+        },
+        {
+          id: "wer",
+          titulo: "Limpar logs temporários de relatórios de erro do Windows",
+          acao: "wer",
+          admin: true,
+          descricao: "Apaga relatórios antigos de travamento acumulados pelo Windows Error Reporting.",
+          comandos: [CMD.wer]
+        },
+        {
+          id: "lixeira",
+          titulo: "Esvaziar a Lixeira de todas as unidades",
+          acao: "lixeira",
+          perigoso: true,
+          descricao: "Esvazia a lixeira diretamente sem pedir confirmação.",
+          comandos: [CMD.lixeira],
+          aviso: "Irreversível: os arquivos não poderão ser recuperados."
+        },
+        {
+          id: "miniaturas",
+          titulo: "Limpar cache de miniaturas e ícones (extra do app)",
+          acao: "miniaturas",
+          descricao: "Remove os arquivos thumbcache_*.db e iconcache_*.db do Explorer. Os que estiverem em uso são ignorados e recriados pelo Windows.",
+          comandos: [CMD.miniaturas]
+        },
+        {
+          id: "winsxs",
+          titulo: "Limpar componentes antigos de atualizações do Windows (WinSxS)",
+          acao: "winsxs",
+          admin: true,
+          demorado: true,
+          descricao: "Remove versões antigas substituídas de atualizações do Windows (pode demorar alguns minutos, mas é totalmente seguro).",
+          comandos: [CMD.winsxs],
+          aviso: "Pode demorar vários minutos. Não feche o app durante o processo."
+        },
+        {
+          id: "cleanmgr-set",
+          titulo: "Abrir configuração avançada da Limpeza de Disco nativa",
+          acao: "cleanmgr-set",
+          admin: true,
+          demorado: true,
+          descricao: "O primeiro comando abre uma janela para marcar tudo que deseja limpar (Miniaturas, Logs, Windows.old, etc) e o segundo executa a limpeza.",
+          comandos: [CMD.cleanmgrSet],
+          aviso: "Uma janela do Windows será aberta. Marque as opções desejadas e clique em OK; depois use \"Executar limpeza agendada\"."
+        },
+        {
+          id: "cleanmgr-run",
+          titulo: "Executar limpeza agendada da Limpeza de Disco",
+          acao: "cleanmgr-run",
+          admin: true,
+          demorado: true,
+          descricao: "Executa a limpeza com as opções marcadas anteriormente em cleanmgr /sageset:1.",
+          comandos: [CMD.cleanmgrRun]
+        },
+        {
+          id: "hibernate-off",
+          titulo: "Desativar Hibernação",
+          acao: "hibernate-off",
+          admin: true,
+          perigoso: true,
+          descricao: "Apaga o arquivo hiberfil.sys do disco C:. Em PCs com 16 GB de RAM, libera cerca de 6 a 12 GB imediatamente. (Desativa Hibernação e Inicialização Rápida.)",
+          comandos: [CMD.hibernateOff],
+          aviso: "Desativa a Hibernação e a Inicialização Rápida. Use \"Restaurar padrão\" para reativar."
+        },
+        {
+          id: "trim",
+          titulo: "Otimizar SSD (TRIM)",
+          acao: "trim",
+          admin: true,
+          descricao: "Mantém a velocidade de escrita do SSD informando quais blocos estão vazios.",
+          comandos: [CMD.trim]
+        },
+        {
+          id: "defrag",
+          titulo: "Desfragmentar HD mecânico (NÃO usar em SSD)",
+          acao: "defrag",
+          admin: true,
+          perigoso: true,
+          demorado: true,
+          descricao: "Reorganiza arquivos fragmentados em um HD comum (troque D pela letra do seu HD).",
+          comandos: [CMD.defrag],
+          aviso: "NÃO use em SSD. O comando está fixo para a unidade D:; confirme se D: é realmente um HD mecânico."
+        }
+      ]
+    },
+    {
+      id: "energia",
+      titulo: "3. Planos de Energia",
+      descricao: "Gerencie o perfil de energia do Windows.",
+      itens: [
+        {
+          id: "power-list",
+          titulo: "Listar planos de energia disponíveis",
+          acao: "power-list",
+          descricao: "Exibe o nome e o GUID de cada plano de energia instalado no PC e qual está ativo.",
+          comandos: [CMD.powerList]
+        },
+        {
+          id: "power-ultimate",
+          titulo: "Desbloquear plano \"Desempenho Máximo\" (Ultimate Performance)",
+          acao: "power-ultimate",
+          admin: true,
+          descricao: "Cria o plano oculto de desempenho máximo do Windows. Depois rode \"Listar planos de energia\", copie o GUID gerado e ative com powercfg /setactive <GUID>.",
+          comandos: [CMD.powerUltimate],
+          aviso: "O plano criado não é ativado automaticamente; copie o GUID mostrado na saída."
+        },
+        {
+          id: "power-high",
+          titulo: "Ativar plano \"Alto Desempenho\" (High Performance)",
+          acao: "power-high",
+          descricao: "Mantém clocks mais altos de CPU e evita economia agressiva em jogos.",
+          comandos: [CMD.powerHigh]
+        },
+        {
+          id: "power-balanced",
+          titulo: "Ativar plano \"Equilibrado\" (Padrão do Windows)",
+          acao: "power-balanced",
+          descricao: "Alterna a energia de acordo com o uso real do PC.",
+          comandos: [CMD.powerBalanced]
+        },
+        {
+          id: "power-saver",
+          titulo: "Ativar plano \"Economia de Energia\" (Baixo consumo)",
+          acao: "power-saver",
+          descricao: "Reduz o desempenho máximo da CPU para economizar energia e bateria.",
+          comandos: [CMD.powerSaver]
+        }
+      ]
+    },
+    {
+      id: "nivel-baixo",
+      titulo: "4. Otimização — Nível Baixo (Leve e Seguro)",
+      descricao: "Ajustes leves e seguros para o dia a dia e jogos.",
+      itens: [
+        {
+          id: "game-mode",
+          titulo: "Ativar Modo de Jogo do Windows",
+          acao: "game-mode",
+          descricao: "Prioriza o jogo aberto e reduz interrupções do Windows Update e tarefas em segundo plano durante a partida.",
+          comandos: [CMD.gameMode]
+        },
+        {
+          id: "dns",
+          titulo: "Limpar cache de DNS",
+          acao: "dns",
+          descricao: "Apaga endereços DNS antigos salvos em cache, ajudando a corrigir falhas de rota e ping instável.",
+          comandos: [CMD.dns]
+        },
+        {
+          id: "trim-baixo",
+          titulo: "Executar TRIM no SSD do sistema",
+          acao: "trim",
+          admin: true,
+          descricao: "Manutenção leve para manter o tempo de carregamento de jogos e do Windows estável.",
+          comandos: [CMD.trim]
+        }
+      ]
+    },
+    {
+      id: "nivel-medio",
+      titulo: "5. Otimização — Nível Médio (Uso Diário + Games)",
+      descricao: "Equilíbrio entre uso diário e desempenho em jogos.",
+      itens: [
+        {
+          id: "visual-effects",
+          titulo: "Ajustar efeitos visuais para \"Melhor desempenho\"",
+          acao: "visual-effects",
+          descricao: "Desativa animações e transparências pesadas do Windows, deixando o sistema mais responsivo.",
+          comandos: [CMD.visual]
+        },
+        {
+          id: "background-apps-off",
+          titulo: "Desativar aplicativos da Microsoft Store em segundo plano",
+          acao: "background-apps-off",
+          descricao: "Impede que apps UWP (como Clima, Notícias e Fotos) fiquem consumindo RAM e CPU enquanto você joga.",
+          comandos: [CMD.backgroundOff]
+        },
+        {
+          id: "power-throttling-off",
+          titulo: "Desativar Power Throttling da CPU",
+          acao: "power-throttling-off",
+          admin: true,
+          descricao: "Impede que o Windows reduza drasticamente o desempenho de processos contínuos e apps em segundo plano.",
+          comandos: [CMD.throttlingOff]
+        },
+        {
+          id: "power-high-medio",
+          titulo: "Ativar plano de energia \"Alto Desempenho\"",
+          acao: "power-high",
+          descricao: "Reduz quedas de clock e atrasos de resposta da CPU durante o uso intenso.",
+          comandos: [CMD.powerHigh]
+        }
+      ]
+    },
+    {
+      id: "nivel-alto",
+      titulo: "6. Otimização — Nível Alto (Alto Desempenho e Foco Total em Games)",
+      descricao: "Reinicie o computador após aplicar as alterações deste nível.",
+      itens: [
+        {
+          id: "game-dvr-off",
+          titulo: "Desativar Xbox Game Bar e gravação DVR em segundo plano",
+          acao: "game-dvr-off",
+          descricao: "Desliga a captura oculta de vídeo do Windows que consome GPU, RAM e causa quedas de 1% low em jogos.",
+          comandos: [CMD.dvrOff],
+          aviso: "Reinicie o computador após aplicar."
+        },
+        {
+          id: "hags-on",
+          titulo: "Ativar Agendamento de GPU Acelerado por Hardware (HAGS)",
+          acao: "hags-on",
+          admin: true,
+          reiniciar: true,
+          descricao: "Permite que a própria placa de vídeo gerencie parte do agendamento de memória (necessário para tecnologias como Frame Generation). Se houver instabilidade em GPUs muito antigas, volte para 1.",
+          comandos: [CMD.hagsOn],
+          aviso: "Requer reinicialização. Em GPUs muito antigas pode causar instabilidade; use \"Restaurar padrão\" para voltar."
+        },
+        {
+          id: "network-games-tweaks",
+          titulo: "Desativar limitação de rede (NetworkThrottlingIndex) e reduzir reserva de CPU (SystemResponsiveness)",
+          acao: "network-games-tweaks",
+          admin: true,
+          descricao: "Remove o gargalo artificial de pacotes de rede durante reprodução multimídia e reduz a porcentagem de CPU reservada para tarefas de fundo do Windows.",
+          comandos: [CMD.networkTweaks],
+          aviso: "Reinicie o computador após aplicar."
+        },
+        {
+          id: "mouse-accel-off",
+          titulo: "Desativar aceleração do mouse (movimento 1:1 para FPS)",
+          acao: "mouse-accel-off",
+          descricao: "Equivale a desmarcar \"Aprimorar precisão do ponteiro\", deixando a mira linear e previsível.",
+          comandos: [CMD.mouseOff]
+        },
+        {
+          id: "sysmain-off",
+          titulo: "Desativar serviço SysMain (Superfetch) — recomendado apenas para SSD",
+          acao: "sysmain-off",
+          admin: true,
+          perigoso: true,
+          descricao: "Desliga o pré-carregamento constante de aplicativos na RAM. (Em HD mecânico, mantenha ativado.)",
+          comandos: [CMD.sysmainOff],
+          aviso: "Recomendado apenas para SSD. Em HD mecânico, mantenha ativado."
+        }
+      ]
+    },
+    {
+      id: "restaurar",
+      titulo: "7. Restaurar Padrão do Windows (Reversão Completa)",
+      descricao: "Reverte os ajustes para os valores de fábrica. Você pode restaurar tudo ou item por item.",
+      itens: [
+        {
+          id: "restore-defaults",
+          titulo: "Restaurar tudo para o padrão do Windows",
+          acao: "restore-defaults",
+          admin: true,
+          reiniciar: true,
+          perigoso: true,
+          descricao: "Executa todas as restaurações abaixo de uma vez: energia, efeitos visuais, apps em segundo plano, Power Throttling, Game Bar/DVR, HAGS, agendamento multimídia, mouse e SysMain.",
+          comandos: [
+            CMD.restorePower, CMD.restoreVisual, CMD.restoreBackground, CMD.restoreThrottling,
+            CMD.restoreDvr, CMD.restoreHags, CMD.restoreMultimedia, CMD.restoreMouse, CMD.restoreSysmain
+          ],
+          aviso: "Reinicie o computador após executar."
+        },
+        {
+          id: "restore-power",
+          titulo: "Restaurar plano de energia Equilibrado e reativar Hibernação",
+          acao: "restore-power",
+          admin: true,
+          descricao: "Volta o gerenciamento de energia e o hiberfil.sys ao comportamento padrão.",
+          comandos: [CMD.restorePower]
+        },
+        {
+          id: "restore-visual",
+          titulo: "Restaurar efeitos visuais padrão",
+          acao: "restore-visual",
+          descricao: "Devolve o controle de animações e transparências para o automático do Windows.",
+          comandos: [CMD.restoreVisual]
+        },
+        {
+          id: "restore-background",
+          titulo: "Reativar aplicativos em segundo plano",
+          acao: "restore-background",
+          descricao: "Permite novamente que apps da Microsoft Store rodem em segundo plano.",
+          comandos: [CMD.restoreBackground]
+        },
+        {
+          id: "restore-throttling",
+          titulo: "Restaurar Power Throttling padrão",
+          acao: "restore-throttling",
+          admin: true,
+          descricao: "Remove a chave que bloqueava o limite de energia em processos de fundo.",
+          comandos: [CMD.restoreThrottling]
+        },
+        {
+          id: "restore-dvr",
+          titulo: "Reativar Xbox Game Bar e gravação DVR",
+          acao: "restore-dvr",
+          descricao: "Volta a permitir clipes e gravação em segundo plano pelo Windows.",
+          comandos: [CMD.restoreDvr]
+        },
+        {
+          id: "restore-hags",
+          titulo: "Desativar HAGS / voltar ao valor padrão (1)",
+          acao: "restore-hags",
+          admin: true,
+          descricao: "Desativa o Agendamento de GPU Acelerado por Hardware.",
+          comandos: [CMD.restoreHags]
+        },
+        {
+          id: "restore-multimedia",
+          titulo: "Restaurar agendamento multimídia e prioridade de jogos padrão",
+          acao: "restore-multimedia",
+          admin: true,
+          descricao: "Volta NetworkThrottlingIndex, SystemResponsiveness e Tasks\\Games para os valores de fábrica.",
+          comandos: [CMD.restoreMultimedia]
+        },
+        {
+          id: "restore-mouse",
+          titulo: "Restaurar aceleração do mouse padrão",
+          acao: "restore-mouse",
+          descricao: "Volta o comportamento original do ponteiro no Windows.",
+          comandos: [CMD.restoreMouse]
+        },
+        {
+          id: "restore-sysmain",
+          titulo: "Reativar serviço SysMain (Superfetch)",
+          acao: "restore-sysmain",
+          admin: true,
+          descricao: "Devolve o serviço para inicialização automática e o inicia.",
+          comandos: [CMD.restoreSysmain]
+        }
+      ]
+    },
+    {
+      id: "extras",
+      titulo: "8. Comandos Extras para Games, Rede e Diagnóstico",
+      descricao: "Ferramentas de reparo e diagnóstico. Alguns comandos podem demorar ou exigir reinicialização.",
+      itens: [
+        {
+          id: "network-reset",
+          titulo: "Resetar pilha de rede completa (Winsock + TCP/IP + IP)",
+          acao: "network-reset",
+          admin: true,
+          reiniciar: true,
+          perigoso: true,
+          descricao: "Corrige perda de pacotes, ping instável e erros de conexão em jogos online. Reinicie o PC após rodar.",
+          comandos: [CMD.networkReset],
+          aviso: "A rede será desconectada e reconectada durante o processo (ipconfig /release e /renew). Reinicie o PC depois."
+        },
+        {
+          id: "repair-system",
+          titulo: "Reparar arquivos corrompidos do sistema (DISM + SFC)",
+          acao: "repair-system",
+          admin: true,
+          demorado: true,
+          perigoso: true,
+          descricao: "Verifica e substitui arquivos/DLLs danificadas do Windows que podem causar crash em jogos ou erros de anti-cheat.",
+          comandos: [CMD.repair],
+          aviso: "Pode demorar de 10 a 30 minutos. Não feche o app durante o processo."
+        },
+        {
+          id: "top-ram",
+          titulo: "Listar os 10 processos que mais consomem RAM agora",
+          acao: "top-ram",
+          descricao: "Ajuda a identificar programas pesados abertos antes de iniciar uma partida.",
+          comandos: [CMD.topRam]
+        },
+        {
+          id: "startup-list",
+          titulo: "Listar todos os programas que iniciam junto com o Windows",
+          acao: "startup-list",
+          descricao: "Mostra o que está atrasando a inicialização sem precisar abrir o Gerenciador de Tarefas.",
+          comandos: [CMD.startup]
+        },
+        {
+          id: "ping-test",
+          titulo: "Testar ping e perda de pacotes (20 disparos)",
+          acao: "ping-test",
+          descricao: "Faz um teste rápido de estabilidade e latência antes de entrar em partidas competitivas.",
+          comandos: [CMD.ping]
+        },
+        {
+          id: "disk-usage",
+          titulo: "Ver uso atual de disco e espaço livre",
+          acao: "disk-usage",
+          descricao: "Mostra rapidamente o espaço usado e disponível em cada partição.",
+          comandos: [CMD.disk]
+        }
+      ]
     }
+  ];
 
-    statusText.classList.add("is-updating");
-    window.clearTimeout(definirStatus.timer);
-    definirStatus.timer = window.setTimeout(() => {
-      statusText.textContent = mensagem;
-      statusText.classList.remove("is-updating");
-    }, 150);
-  }
+  // ===== Índices auxiliares =====
+  const TITULOS_ACAO = new Map();
+  const ADMIN_ACOES = new Set();
+  const REINICIAR_ACOES = new Set();
 
-  function atualizarProgresso(valor) {
-    const clamped = Math.max(0, Math.min(100, valor));
-    progressBar.style.strokeDashoffset = (CIRCUMFERENCE * (1 - clamped / 100)).toFixed(2);
-    btnPercent.textContent = `${Math.round(clamped)}%`;
-  }
-
-  function criarRipple(evento) {
-    if (reducedMotion) return;
-
-    const rect = cleanBtn.getBoundingClientRect();
-    const size = Math.max(rect.width, rect.height);
-    const x = evento.clientX ? evento.clientX - rect.left : rect.width / 2;
-    const y = evento.clientY ? evento.clientY - rect.top : rect.height / 2;
-
-    const ripple = document.createElement("span");
-    ripple.className = "ripple";
-    ripple.style.width = `${size}px`;
-    ripple.style.height = `${size}px`;
-    ripple.style.left = `${x - size / 2}px`;
-    ripple.style.top = `${y - size / 2}px`;
-
-    rippleLayer.appendChild(ripple);
-    ripple.addEventListener("animationend", () => ripple.remove(), { once: true });
-  }
-
-  function obterCentroBotao() {
-    const rect = cleanBtn.getBoundingClientRect();
-    return {
-      x: rect.left + rect.width / 2,
-      y: rect.top + rect.height / 2,
-      raio: rect.width / 2,
-    };
-  }
-
-  function redimensionarCanvas() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    width = window.innerWidth;
-    height = window.innerHeight;
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    inicializarParticulasAmbiente();
-  }
-
-  function inicializarParticulasAmbiente() {
-    const quantidade = Math.min(54, Math.max(20, Math.floor((width * height) / 28000)));
-    ambientParticles = Array.from({ length: quantidade }, () => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      r: 0.9 + Math.random() * 1.4,
-      vx: (Math.random() - 0.5) * 14,
-      vy: -8 - Math.random() * 16,
-      alpha: 0.14 + Math.random() * 0.36,
-    }));
-  }
-
-  function criarParticulaSujeira() {
-    const centro = obterCentroBotao();
-    const angulo = Math.random() * Math.PI * 2;
-    const distancia = centro.raio + 110 + Math.random() * Math.min(width, height) * 0.38;
-
-    return {
-      x: centro.x + Math.cos(angulo) * distancia,
-      y: centro.y + Math.sin(angulo) * distancia,
-      r: 2 + Math.random() * 3.5,
-      velocidade: 190 + Math.random() * 210,
-      cor: Math.random() > 0.45 ? "#A3A3A3" : "#D4D4D4",
-      alpha: 0.35 + Math.random() * 0.5,
-      giro: (Math.random() - 0.5) * 2.2,
-    };
-  }
-
-  function dispararConfete() {
-    if (reducedMotion) return;
-
-    const centro = obterCentroBotao();
-    const cores = ["#FFFFFF", "#D4D4D4", "#A3A3A3"];
-
-    for (let i = 0; i < 68; i++) {
-      const angulo = Math.random() * Math.PI * 2;
-      const forca = 240 + Math.random() * 440;
-      confettiParticles.push({
-        x: centro.x,
-        y: centro.y,
-        vx: Math.cos(angulo) * forca,
-        vy: Math.sin(angulo) * forca - 110,
-        largura: 4 + Math.random() * 5,
-        altura: 3 + Math.random() * 8,
-        rotacao: Math.random() * Math.PI * 2,
-        vRotacao: (Math.random() - 0.5) * 10,
-        cor: cores[i % cores.length],
-        vida: 0,
-        duracao: 1.15 + Math.random() * 0.85,
-      });
-    }
-  }
-
-  function atualizarCanvas(timestamp) {
-    if (!lastFrameTime) lastFrameTime = timestamp;
-    const dt = Math.min((timestamp - lastFrameTime) / 1000, 0.05);
-    lastFrameTime = timestamp;
-
-    ctx.clearRect(0, 0, width, height);
-
-    if (reducedMotion) {
-      window.requestAnimationFrame(atualizarCanvas);
-      return;
-    }
-
-    // Partículas de fundo
-    for (const p of ambientParticles) {
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-
-      if (p.y < -10) {
-        p.y = height + 10;
-        p.x = Math.random() * width;
+  for (const grupo of GRUPOS) {
+    for (const item of grupo.itens) {
+      if (item.acao) {
+        if (!TITULOS_ACAO.has(item.acao)) TITULOS_ACAO.set(item.acao, item.titulo);
+        if (item.admin) ADMIN_ACOES.add(item.acao);
+        if (item.reiniciar) REINICIAR_ACOES.add(item.acao);
       }
-      if (p.x < -10) p.x = width + 10;
-      if (p.x > width + 10) p.x = -10;
-
-      ctx.globalAlpha = p.alpha;
-      ctx.fillStyle = "#FFFFFF";
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Sujeira sendo sugada
-    const centro = obterCentroBotao();
-    if (currentState === "cleaning" && dirtParticles.length < 34) {
-      dirtParticles.push(criarParticulaSujeira());
-      if (Math.random() > 0.45) dirtParticles.push(criarParticulaSujeira());
-    }
-
-    for (let i = dirtParticles.length - 1; i >= 0; i--) {
-      const d = dirtParticles[i];
-      const dx = centro.x - d.x;
-      const dy = centro.y - d.y;
-      const dist = Math.hypot(dx, dy) || 1;
-      const puxada = d.velocidade + (260 / Math.max(dist, 40)) * 45;
-      const nx = dx / dist;
-      const ny = dy / dist;
-
-      d.x += (nx * puxada - ny * d.giro * 48) * dt;
-      d.y += (ny * puxada + nx * d.giro * 48) * dt;
-
-      const escala = Math.min(1, dist / (centro.raio + 80));
-      ctx.globalAlpha = d.alpha * escala;
-      ctx.fillStyle = d.cor;
-      ctx.beginPath();
-      ctx.arc(d.x, d.y, Math.max(0.8, d.r * escala), 0, Math.PI * 2);
-      ctx.fill();
-
-      if (dist < centro.raio * 0.62) dirtParticles.splice(i, 1);
-    }
-
-    // Confete
-    for (let i = confettiParticles.length - 1; i >= 0; i--) {
-      const c = confettiParticles[i];
-      c.vida += dt;
-
-      if (c.vida >= c.duracao) {
-        confettiParticles.splice(i, 1);
-        continue;
-      }
-
-      c.vx *= 0.975;
-      c.vy += 420 * dt;
-      c.x += c.vx * dt;
-      c.y += c.vy * dt;
-      c.rotacao += c.vRotacao * dt;
-
-      ctx.save();
-      ctx.globalAlpha = 1 - c.vida / c.duracao;
-      ctx.translate(c.x, c.y);
-      ctx.rotate(c.rotacao);
-      ctx.fillStyle = c.cor;
-      ctx.fillRect(-c.largura / 2, -c.altura / 2, c.largura, c.altura);
-      ctx.restore();
-    }
-
-    ctx.globalAlpha = 1;
-    window.requestAnimationFrame(atualizarCanvas);
-  }
-
-  // Chama o C# (backend.exe) para cada ação, em sequência, pela ponte do preload.js.
-  // O backend devolve o texto final; na rotina completa mostramos "Concluído".
-  async function executarLimpeza(acoes) {
-    const total = acoes.length;
-    let ultimoResultado = "";
-
-    for (let i = 0; i < total; i++) {
-      const acao = acoes[i];
-      if (!ACOES[acao]) throw new Error(`Ação desconhecida: ${acao}`);
-
-      definirStatus(ACOES[acao].status);
-      atualizarProgresso(Math.max(8, (i / total) * 100));
-
-      const resposta = await window.api.executar(acao);
-      if (!resposta || !resposta.ok) {
-        throw new Error((resposta && resposta.erro) || "Falha ao executar a ação");
-      }
-
-      ultimoResultado = resposta.texto;
-      atualizarProgresso(((i + 1) / total) * 100);
-    }
-
-    return ultimoResultado;
-  }
-
-  function definirBotoesRapidos(desabilitados) {
-    for (const botao of quickButtons) {
-      botao.disabled = desabilitados;
     }
   }
 
-  function resetarInterface() {
-    currentState = "idle";
-    app.dataset.state = "idle";
-    cleanBtn.disabled = false;
-    cleanBtn.setAttribute("aria-busy", "false");
-    definirBotoesRapidos(false);
-    dirtParticles = [];
-    atualizarProgresso(0);
-    definirStatus("Pronto para limpar");
+  const DIAGNOSTICOS = new Set([
+    "startup", "startup-list", "ram-check", "top-ram", "power-list", "ping-test", "disk-usage", "power-ultimate"
+  ]);
+
+  const SEMPRE_MODAL = new Set(["optimize-all", "restore-defaults", "restore-point", "repair-system", "winsxs", "network-reset"]);
+
+  // ===== Confirmações para ações de risco =====
+  const CONFIRMACOES = {
+    "optimize-all": {
+      titulo: "Otimizar tudo",
+      mensagem: "Serão aplicadas as otimizações recomendadas em sequência. Será solicitado administrador (UAC) uma vez.",
+      avisos: [
+        "Limpeza: temporários, miniaturas, Prefetch, cache do Windows Update, shaders e relatórios de erro.",
+        "DNS, TRIM no SSD C:, Modo de Jogo, efeitos visuais e apps em segundo plano.",
+        "Power Throttling, plano Alto Desempenho, Game DVR, HAGS, prioridade de jogos/rede e aceleração do mouse.",
+        "Não inclui: Lixeira, hibernação, SysMain, desfragmentação, reset de rede, DISM/SFC, WinSxS, Limpeza de Disco e Restaurar padrão.",
+        "Reinicie o computador depois."
+      ],
+      confirmar: "Otimizar agora"
+    },
+    "gamer-mode": {
+      titulo: "Modo Gamer",
+      mensagem: "Aplica os ajustes de desempenho para jogos.",
+      avisos: [
+        "Pede administrador (UAC).",
+        "Inclui Modo de Jogo, Game DVR desativado, HAGS, prioridade de jogos/rede, mouse 1:1, limpeza de DNS e Alto Desempenho.",
+        "Reinicie o PC após aplicar. Em GPUs antigas o HAGS pode causar instabilidade."
+      ],
+      confirmar: "Aplicar Modo Gamer"
+    },
+    "restore-point": {
+      titulo: "Criar ponto de restauração",
+      mensagem: "Ativa a Proteção do Sistema no C: e cria um ponto de restauração.",
+      avisos: [
+        "Pede administrador (UAC).",
+        "O Windows cria no máximo um ponto de restauração a cada 24h por padrão."
+      ],
+      confirmar: "Criar ponto"
+    },
+    "lixeira": {
+      titulo: "Esvaziar a Lixeira",
+      mensagem: "Esvaziar a Lixeira de todas as unidades?",
+      avisos: ["Ação irreversível: os arquivos não poderão ser recuperados."],
+      confirmar: "Esvaziar Lixeira",
+      perigoso: true
+    },
+    "hibernate-off": {
+      titulo: "Desativar Hibernação",
+      mensagem: "Desativar a hibernação do Windows?",
+      avisos: [
+        "Apaga o hiberfil.sys e libera espaço equivalente à RAM.",
+        "Desativa Hibernação e Inicialização Rápida.",
+        "Pode ser revertido em Restaurar padrão > Restaurar energia e hibernação."
+      ],
+      confirmar: "Desativar",
+      perigoso: true
+    },
+    "defrag": {
+      titulo: "Desfragmentar HD (D:)",
+      mensagem: "Executar a desfragmentação no volume D:?",
+      avisos: [
+        "NÃO use em SSD — apenas em HD mecânico.",
+        "O comando está fixo para a letra D:. Confirme se D: é realmente o seu HD.",
+        "Pode demorar bastante."
+      ],
+      confirmar: "Desfragmentar",
+      perigoso: true
+    },
+    "sysmain-off": {
+      titulo: "Desativar SysMain (Superfetch)",
+      mensagem: "Desativar o serviço SysMain?",
+      avisos: ["Recomendado apenas para SSD. Em HD mecânico, mantenha ativado."],
+      confirmar: "Desativar SysMain",
+      perigoso: true
+    },
+    "network-reset": {
+      titulo: "Resetar pilha de rede",
+      mensagem: "Resetar Winsock, TCP/IP e IP agora?",
+      avisos: [
+        "A rede será desconectada e reconectada (ipconfig /release e /renew).",
+        "Pode ser necessário reconectar ao Wi-Fi.",
+        "Reinicie o computador após executar."
+      ],
+      confirmar: "Resetar rede",
+      perigoso: true
+    },
+    "repair-system": {
+      titulo: "Reparar arquivos do sistema",
+      mensagem: "Executar DISM /RestoreHealth e SFC /scannow?",
+      avisos: [
+        "Pode demorar de 10 a 30 minutos.",
+        "Pede administrador (UAC). Não feche o app durante o processo."
+      ],
+      confirmar: "Reparar sistema",
+      perigoso: true
+    },
+    "winsxs": {
+      titulo: "Limpar WinSxS",
+      mensagem: "Remover componentes antigos de atualizações do Windows?",
+      avisos: ["Pode demorar vários minutos.", "Pede administrador (UAC)."],
+      confirmar: "Limpar WinSxS"
+    },
+    "cleanmgr-set": {
+      titulo: "Configurar Limpeza de Disco",
+      mensagem: "Abrir a configuração avançada da Limpeza de Disco?",
+      avisos: [
+        "Uma janela do Windows será aberta. Marque as opções desejadas e clique em OK.",
+        "Depois use \"Executar limpeza agendada\"."
+      ],
+      confirmar: "Abrir janela"
+    },
+    "cleanmgr-run": {
+      titulo: "Executar Limpeza de Disco",
+      mensagem: "Executar a limpeza agendada da Limpeza de Disco?",
+      avisos: ["Usa as opções marcadas em cleanmgr /sageset:1.", "Pede administrador (UAC)."],
+      confirmar: "Executar limpeza"
+    },
+    "restore-defaults": {
+      titulo: "Restaurar padrão do Windows",
+      mensagem: "Reverter todos os ajustes para o padrão do Windows?",
+      avisos: [
+        "Restaura energia, efeitos visuais, apps em segundo plano, Power Throttling, Game Bar/DVR, HAGS, agendamento multimídia, mouse e SysMain.",
+        "Reativa a hibernação.",
+        "Reinicie o computador após executar."
+      ],
+      confirmar: "Restaurar padrão",
+      perigoso: true
+    }
+  };
+
+  // ===== Progresso das otimizações (saúde do PC) =====
+  const STORAGE_KEY = "deblooy.aplicadas.v1";
+  const RECOMENDADAS = [
+    "clean-temp", "dns", "trim", "game-mode", "visual-effects", "background-apps-off",
+    "power-throttling-off", "power-high", "game-dvr-off", "hags-on", "network-games-tweaks", "mouse-accel-off"
+  ];
+
+  const APLICADAS_MAP = {
+    "clean-temp": ["clean-temp"],
+    "gamer-mode": ["game-mode", "game-dvr-off", "hags-on", "network-games-tweaks", "mouse-accel-off", "dns", "power-high"],
+    "privacy": ["background-apps-off"],
+    "power": ["power-high"],
+    "optimize-all": [...RECOMENDADAS]
+  };
+  for (const acao of RECOMENDADAS) {
+    if (!APLICADAS_MAP[acao]) APLICADAS_MAP[acao] = [acao];
   }
 
-  async function iniciarLimpeza(acoes, evento) {
-    if (currentState !== "idle") return;
+  const RESTAURAR_MAP = {
+    "restore-defaults": "*",
+    "restore-power": ["power-high"],
+    "restore-visual": ["visual-effects"],
+    "restore-background": ["background-apps-off"],
+    "restore-throttling": ["power-throttling-off"],
+    "restore-dvr": ["game-dvr-off"],
+    "restore-hags": ["hags-on"],
+    "restore-multimedia": ["network-games-tweaks"],
+    "restore-mouse": ["mouse-accel-off"]
+  };
 
-    window.clearTimeout(resetTimer);
+  let aplicadas = carregarAplicadas();
 
-    const origem = evento && evento.currentTarget ? evento.currentTarget : cleanBtn;
-    if (origem === cleanBtn) criarRipple(evento);
-
-    origem.classList.add("is-pressed");
-    window.setTimeout(() => origem.classList.remove("is-pressed"), 110);
-
-    currentState = "cleaning";
-    app.dataset.state = "cleaning";
-    cleanBtn.disabled = true;
-    cleanBtn.setAttribute("aria-busy", "true");
-    definirBotoesRapidos(true);
-    atualizarProgresso(0);
-
-    let resultado = "";
+  function carregarAplicadas() {
     try {
-      resultado = await executarLimpeza(acoes);
-    } catch (e) {
-      console.error(e);
-      resetarInterface();
-      const mensagem = (e && e.message ? e.message : "").replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/, "").trim();
-      definirStatus(mensagem || "Erro ao limpar");
-      return;
+      const salvo = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      return new Set(Array.isArray(salvo) ? salvo : []);
+    } catch {
+      return new Set();
     }
-
-    currentState = "done";
-    app.dataset.state = "done";
-    cleanBtn.setAttribute("aria-busy", "false");
-    dirtParticles = [];
-    atualizarProgresso(100);
-    definirStatus(acoes.length > 1 ? "Concluído" : resultado || "Concluído");
-    dispararConfete();
-
-    resetTimer = window.setTimeout(resetarInterface, RESET_DELAY_MS);
   }
 
-  animarEntradaTitulo();
-  atualizarProgresso(0);
-  redimensionarCanvas();
+  function salvarAplicadas() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...aplicadas]));
+    } catch {
+      // armazenamento indisponível: ignora
+    }
+  }
 
-  // Botão principal: rotina completa (temporários + miniaturas + DNS)
-  cleanBtn.addEventListener("click", (evento) => iniciarLimpeza(ROTINA_COMPLETA, evento));
+  function marcarAplicadas(acao) {
+    if (RESTAURAR_MAP[acao] === "*") {
+      aplicadas.clear();
+    } else if (RESTAURAR_MAP[acao]) {
+      for (const item of RESTAURAR_MAP[acao]) aplicadas.delete(item);
+    } else if (APLICADAS_MAP[acao]) {
+      for (const item of APLICADAS_MAP[acao]) aplicadas.add(item);
+    } else {
+      return;
+    }
+    salvarAplicadas();
+  }
 
-  // Botões menores: cada um executa uma ação individual
-  for (const botao of quickButtons) {
-    botao.addEventListener("click", (evento) => {
-      const acao = botao.dataset.acao;
-      if (acao) iniciarLimpeza([acao], evento);
+  // ===== Elementos da interface =====
+  const guide = document.getElementById("guide");
+  const guideNav = document.getElementById("guide-nav");
+  const guideContent = document.getElementById("guide-content");
+  const guideBtn = document.getElementById("guide-btn");
+  const guideClose = document.getElementById("guide-close");
+  const modal = document.getElementById("modal");
+  const modalTitle = document.getElementById("modal-title");
+  const modalBody = document.getElementById("modal-body");
+  const modalFooter = document.getElementById("modal-footer");
+  const modalClose = document.getElementById("modal-close");
+  const toast = document.getElementById("toast");
+
+  const gaugeBar = document.getElementById("gauge-bar");
+  const gaugeCirc = 2 * Math.PI * gaugeBar.r.baseVal.value;
+  gaugeBar.style.strokeDasharray = `${gaugeCirc}`;
+  gaugeBar.style.strokeDashoffset = `${gaugeCirc}`;
+
+  let ultimoStats = { cpu: null, ram: null, disco: null, temperatura: null };
+  let executando = false;
+  let confirmResolver = null;
+  let toastTimer = null;
+
+  // ===== Guia =====
+  function renderizarGuia() {
+    for (const grupo of GRUPOS) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "nav-chip";
+      chip.textContent = grupo.titulo.replace(/^\d+\.\s*/, "");
+      chip.addEventListener("click", () => {
+        const secao = document.getElementById(`guide-group-${grupo.id}`);
+        if (secao) secao.scrollIntoView({ block: "start", behavior: "smooth" });
+      });
+      guideNav.appendChild(chip);
+
+      const secao = document.createElement("section");
+      secao.className = "guide-group";
+      secao.id = `guide-group-${grupo.id}`;
+
+      const titulo = document.createElement("h3");
+      titulo.textContent = grupo.titulo;
+      secao.appendChild(titulo);
+
+      if (grupo.descricao) {
+        const desc = document.createElement("p");
+        desc.className = "group-desc";
+        desc.textContent = grupo.descricao;
+        secao.appendChild(desc);
+      }
+
+      for (const item of grupo.itens) {
+        secao.appendChild(criarItemGuia(item));
+      }
+
+      guideContent.appendChild(secao);
+    }
+  }
+
+  function criarItemGuia(item) {
+    const article = document.createElement("article");
+    article.className = "guide-item";
+    article.id = `guide-item-${item.id}`;
+
+    const head = document.createElement("div");
+    head.className = "guide-item-head";
+
+    const titulo = document.createElement("h4");
+    titulo.textContent = item.titulo;
+    head.appendChild(titulo);
+
+    const badges = document.createElement("div");
+    badges.className = "badges";
+
+    if (item.admin) badges.appendChild(criarBadge("Administrador (UAC)", "admin"));
+    if (item.reiniciar) badges.appendChild(criarBadge("Reiniciar após", "restart"));
+    if (item.demorado) badges.appendChild(criarBadge("Pode demorar", ""));
+    if (item.perigoso) badges.appendChild(criarBadge("Atenção", "danger"));
+
+    head.appendChild(badges);
+    article.appendChild(head);
+
+    const desc = document.createElement("p");
+    desc.textContent = item.descricao;
+    article.appendChild(desc);
+
+    const comandos = Array.isArray(item.comandos) ? item.comandos : [item.comandos];
+    if (comandos.length) {
+      const pre = document.createElement("pre");
+      const code = document.createElement("code");
+      code.textContent = comandos.filter(Boolean).join("\n\n");
+      pre.appendChild(code);
+      article.appendChild(pre);
+    }
+
+    if (item.aviso) {
+      const aviso = document.createElement("div");
+      aviso.className = "guide-warning";
+      aviso.textContent = `Atenção: ${item.aviso}`;
+      article.appendChild(aviso);
+    }
+
+    if (item.acao) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn-outline";
+      btn.dataset.action = item.acao;
+      btn.textContent = item.botao || "Executar";
+      article.appendChild(btn);
+    }
+
+    return article;
+  }
+
+  function criarBadge(texto, classe) {
+    const span = document.createElement("span");
+    span.className = `badge ${classe}`.trim();
+    span.textContent = texto;
+    return span;
+  }
+
+  function abrirGuia(ancora) {
+    guide.classList.remove("hidden");
+    if (ancora) {
+      const alvo = document.getElementById(`guide-item-${ancora}`);
+      if (alvo) {
+        window.setTimeout(() => {
+          alvo.scrollIntoView({ block: "start", behavior: "instant" });
+          alvo.classList.add("flash");
+          window.setTimeout(() => alvo.classList.remove("flash"), 1600);
+        }, 30);
+      }
+    } else {
+      guideContent.scrollTop = 0;
+    }
+  }
+
+  function fecharGuia() {
+    guide.classList.add("hidden");
+  }
+
+  // ===== Modal =====
+  function fecharModal(resultado = false) {
+    modal.classList.add("hidden");
+    modalClose.style.display = "";
+    if (confirmResolver) {
+      const resolver = confirmResolver;
+      confirmResolver = null;
+      resolver(resultado);
+    }
+  }
+
+  function criarBotao(texto, classe, onClick) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = classe;
+    btn.textContent = texto;
+    btn.addEventListener("click", onClick);
+    return btn;
+  }
+
+  function abrirConfirmacao(acao) {
+    const conf = CONFIRMACOES[acao];
+    if (!conf) return Promise.resolve(true);
+
+    return new Promise((resolve) => {
+      confirmResolver = resolve;
+      modalTitle.textContent = conf.titulo;
+      modalBody.innerHTML = "";
+
+      const p = document.createElement("p");
+      p.className = "modal-text";
+      p.textContent = conf.mensagem;
+      modalBody.appendChild(p);
+
+      if (conf.avisos && conf.avisos.length) {
+        const ul = document.createElement("ul");
+        ul.className = "modal-warnings";
+        for (const aviso of conf.avisos) {
+          const li = document.createElement("li");
+          li.textContent = aviso;
+          ul.appendChild(li);
+        }
+        modalBody.appendChild(ul);
+      }
+
+      modalFooter.innerHTML = "";
+      const cancelar = criarBotao("Cancelar", "btn btn-outline", () => fecharModal(false));
+      const confirmar = criarBotao(conf.confirmar || "Confirmar", "btn btn-primary", () => fecharModal(true));
+      modalFooter.append(cancelar, confirmar);
+
+      modalClose.style.display = "";
+      modal.classList.remove("hidden");
+      confirmar.focus();
     });
   }
 
-  window.addEventListener("resize", redimensionarCanvas);
-  motionQuery.addEventListener("change", (e) => {
-    reducedMotion = e.matches;
-    if (reducedMotion) {
-      dirtParticles = [];
-      confettiParticles = [];
-      ctx.clearRect(0, 0, width, height);
+  function mostrarCarregando(titulo, acao) {
+    confirmResolver = null;
+    modalTitle.textContent = titulo;
+    modalBody.innerHTML = "";
+    modalFooter.innerHTML = "";
+
+    const wrap = document.createElement("div");
+    wrap.className = "loading";
+
+    const spinner = document.createElement("span");
+    spinner.className = "spinner";
+    wrap.appendChild(spinner);
+
+    const texto = document.createElement("p");
+    texto.textContent = "Executando...";
+    wrap.appendChild(texto);
+
+    const dica = document.createElement("p");
+    dica.className = "loading-hint";
+    dica.textContent = ADMIN_ACOES.has(acao)
+      ? "Se aparecer a janela do Windows pedindo permissão de administrador (UAC), clique em Sim. Não feche o app."
+      : "Aguarde a conclusão do comando.";
+    wrap.appendChild(dica);
+
+    modalBody.appendChild(wrap);
+    modalClose.style.display = "none";
+    modal.classList.remove("hidden");
+  }
+
+  function mostrarResultado(titulo, ok, texto) {
+    confirmResolver = null;
+    modalTitle.textContent = titulo;
+    modalBody.innerHTML = "";
+    modalFooter.innerHTML = "";
+
+    const status = document.createElement("span");
+    status.className = `result-status ${ok ? "" : "fail"}`.trim();
+    status.textContent = ok ? "Concluído" : "Falha ao executar";
+    modalBody.appendChild(status);
+
+    const pre = document.createElement("pre");
+    pre.className = "output";
+    pre.textContent = texto || (ok ? "Concluído." : "Erro desconhecido.");
+    modalBody.appendChild(pre);
+
+    const fechar = criarBotao("Fechar", "btn btn-primary", () => fecharModal(false));
+    modalFooter.appendChild(fechar);
+
+    modalClose.style.display = "";
+    modal.classList.remove("hidden");
+    fechar.focus();
+  }
+
+  function mostrarToast(mensagem, tipo = "ok") {
+    window.clearTimeout(toastTimer);
+    toast.textContent = mensagem;
+    toast.className = `toast ${tipo === "fail" ? "fail" : ""}`.trim();
+    toast.classList.remove("hidden");
+    toastTimer = window.setTimeout(() => toast.classList.add("hidden"), 4500);
+  }
+
+  // ===== Saúde e estatísticas =====
+  function atualizarSaude() {
+    const pendentes = RECOMENDADAS.filter((acao) => !aplicadas.has(acao)).length;
+    let score = 100 - pendentes * 2;
+
+    if (ultimoStats.ram != null) {
+      if (ultimoStats.ram >= 85) score -= 8;
+      else if (ultimoStats.ram >= 75) score -= 4;
+    }
+
+    if (ultimoStats.disco != null) {
+      if (ultimoStats.disco >= 85) score -= 6;
+      else if (ultimoStats.disco >= 75) score -= 3;
+    }
+
+    score = Math.max(25, Math.min(100, Math.round(score)));
+
+    const scoreEl = document.getElementById("health-score");
+    const textoEl = document.getElementById("health-text");
+    const statusEl = document.getElementById("pc-status-text");
+
+    scoreEl.textContent = String(score);
+    gaugeBar.style.strokeDashoffset = `${gaugeCirc * (1 - score / 100)}`;
+
+    textoEl.textContent = pendentes > 0
+      ? `Encontramos ${pendentes} ${pendentes === 1 ? "melhoria possível" : "melhorias possíveis"}. Aplique para liberar espaço e acelerar o PC.`
+      : "Tudo certo! Nenhuma melhoria pendente nas otimizações recomendadas.";
+
+    statusEl.textContent = score >= 85 ? "PC estável" : score >= 65 ? "Atenção" : "Precisa de otimização";
+  }
+
+  function atualizarStat(nome, valor, sufixo) {
+    const valorEl = document.getElementById(`stat-${nome}`);
+    const barEl = document.getElementById(`bar-${nome}`);
+    if (!valorEl || !barEl) return;
+
+    if (valor == null || Number.isNaN(valor)) {
+      valorEl.textContent = "N/D";
+      barEl.style.width = "0%";
+      return;
+    }
+
+    const limitado = Math.max(0, Math.min(100, valor));
+    valorEl.textContent = `${Math.round(limitado)}${sufixo}`;
+    barEl.style.width = `${limitado}%`;
+  }
+
+  async function atualizarStats() {
+    try {
+      const stats = await window.api.stats();
+      ultimoStats = stats;
+      atualizarStat("cpu", stats.cpu, "%");
+      atualizarStat("ram", stats.ram, "%");
+      atualizarStat("disk", stats.disco, "%");
+      atualizarStat("temp", stats.temperatura, "°C");
+      atualizarSaude();
+    } catch {
+      // sem estatísticas: mantém os valores atuais
+    }
+  }
+
+  // ===== Execução das ações =====
+  function bloquearBotoes(bloquear) {
+    document.querySelectorAll("[data-action]").forEach((btn) => {
+      btn.disabled = bloquear;
+    });
+  }
+
+  function tituloDaAcao(acao) {
+    return TITULOS_ACAO.get(acao) || acao;
+  }
+
+  async function executarAcao(acao) {
+    if (executando) return;
+
+    if (CONFIRMACOES[acao]) {
+      const confirmado = await abrirConfirmacao(acao);
+      if (!confirmado) return;
+    }
+
+    executando = true;
+    bloquearBotoes(true);
+    mostrarCarregando(tituloDaAcao(acao), acao);
+
+    try {
+      const resposta = await window.api.executar(acao);
+
+      if (resposta && resposta.ok) {
+        marcarAplicadas(acao);
+        atualizarSaude();
+
+        const texto = resposta.texto || "";
+        const mostrarModal = SEMPRE_MODAL.has(acao) || DIAGNOSTICOS.has(acao) || texto.length > 160;
+
+        if (mostrarModal) {
+          mostrarResultado(tituloDaAcao(acao), true, texto || "Concluído.");
+        } else {
+          fecharModal(false);
+          mostrarToast(texto || "Concluído.");
+        }
+      } else {
+        const erro = (resposta && resposta.erro) || "Erro desconhecido";
+        mostrarResultado(tituloDaAcao(acao), false, erro);
+      }
+    } catch (erro) {
+      const mensagem = erro && erro.message ? erro.message : String(erro);
+      mostrarResultado(tituloDaAcao(acao), false, mensagem);
+    } finally {
+      executando = false;
+      bloquearBotoes(false);
+    }
+  }
+
+  // ===== Eventos =====
+  document.addEventListener("click", (evento) => {
+    const infoBtn = evento.target.closest("[data-guide]");
+    if (infoBtn) {
+      evento.stopPropagation();
+      abrirGuia(infoBtn.dataset.guide);
+      return;
+    }
+
+    const actionBtn = evento.target.closest("[data-action]");
+    if (actionBtn && !actionBtn.disabled) {
+      executarAcao(actionBtn.dataset.action);
     }
   });
 
-  window.requestAnimationFrame(atualizarCanvas);
+  guideBtn.addEventListener("click", () => abrirGuia());
+  guideClose.addEventListener("click", fecharGuia);
+  modalClose.addEventListener("click", () => fecharModal(false));
+
+  modal.addEventListener("click", (evento) => {
+    if (evento.target === modal && !executando) fecharModal(false);
+  });
+
+  document.addEventListener("keydown", (evento) => {
+    if (evento.key !== "Escape") return;
+    if (!modal.classList.contains("hidden") && !executando) {
+      fecharModal(false);
+    } else if (!guide.classList.contains("hidden")) {
+      fecharGuia();
+    }
+  });
+
+  // ===== Inicialização =====
+  renderizarGuia();
+  atualizarSaude();
+  atualizarStats();
+  window.setInterval(atualizarStats, 4000);
 })();
