@@ -47,6 +47,34 @@ ipcMain.handle('executar', (_evento, acao) => new Promise((ok) => {
   });
 }));
 
+// Ícone de um executável/atalho para exibir nas listas de apps (inicialização e top RAM).
+// Retorna um data URL PNG ou null quando o arquivo não existe ou não tem ícone.
+const iconesCache = new Map();
+
+ipcMain.handle('icone', async (_evento, caminhoBruto) => {
+  if (typeof caminhoBruto !== 'string' || !caminhoBruto || caminhoBruto.length > 500) return null;
+
+  // Expande variáveis de ambiente comuns (%SystemRoot%, %ProgramFiles%, ...).
+  const caminho = caminhoBruto.replace(/%([^%]+)%/g, (original, nome) => process.env[nome] || original);
+
+  const extensoes = new Set(['.exe', '.lnk', '.ico', '.cmd', '.bat', '.msc', '.cpl']);
+  if (!extensoes.has(path.extname(caminho).toLowerCase())) return null;
+
+  if (iconesCache.has(caminho)) return iconesCache.get(caminho);
+
+  let dataUrl = null;
+  try {
+    await fs.promises.access(caminho);
+    const imagem = await app.getFileIcon(caminho, { size: 'normal' });
+    if (!imagem.isEmpty()) dataUrl = imagem.toDataURL();
+  } catch {
+    dataUrl = null;
+  }
+
+  iconesCache.set(caminho, dataUrl);
+  return dataUrl;
+});
+
 // Estatísticas para os cartões inferiores do painel (CPU, RAM e disco).
 let amostraCpuAnterior = os.cpus().map((cpu) => ({
   idle: cpu.times.idle,
@@ -95,7 +123,11 @@ ipcMain.handle('stats', async () => {
 
 app.whenReady().then(() => {
   const win = new BrowserWindow({
-    webPreferences: { preload: path.join(__dirname, 'preload.js') },
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      // Mantém o monitoramento de CPU/RAM/disco ativo mesmo com a janela em segundo plano.
+      backgroundThrottling: false
+    },
     icon,
     width: 1120,
     height: 780,

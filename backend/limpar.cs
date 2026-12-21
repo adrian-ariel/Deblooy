@@ -364,12 +364,14 @@ static int ExecutarAcao(string acao)
 
         "top-ram" => RodarDiagnostico("powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", """
             [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-            Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 10 Name, @{Name="RAM_MB";Expression={[math]::Round($_.WorkingSet64/1MB,1)}} | Format-Table -AutoSize | Out-String -Width 200
+            $itens = @(Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 10 @{Name='name';Expression={$_.Name}}, @{Name='id';Expression={$_.Id}}, @{Name='ramMb';Expression={[math]::Round($_.WorkingSet64/1MB,1)}}, @{Name='path';Expression={ try { $_.Path } catch { $null } }})
+            ConvertTo-Json -InputObject $itens -Compress
             """),
 
         "startup-list" => RodarDiagnostico("powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", """
             [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-            Get-CimInstance Win32_StartupCommand | Select-Object Name, Command, Location | Format-Table -AutoSize -Wrap | Out-String -Width 220
+            $itens = @(Get-CimInstance Win32_StartupCommand | Select-Object @{Name='name';Expression={$_.Name}}, @{Name='command';Expression={$_.Command}}, @{Name='location';Expression={$_.Location}}, @{Name='user';Expression={$_.User}})
+            ConvertTo-Json -InputObject $itens -Compress
             """),
 
         "ping-test" => RodarDiagnostico("ping.exe", "8.8.8.8", "-n", "20"),

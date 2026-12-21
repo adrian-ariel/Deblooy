@@ -80,8 +80,8 @@ ipconfig /renew
 ipconfig /flushdns`,
     repair: String.raw`DISM /Online /Cleanup-Image /RestoreHealth
 sfc /scannow`,
-    topRam: String.raw`Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 10 Name, @{Name="RAM_MB";Expression={[math]::Round($_.WorkingSet64/1MB,1)}}`,
-    startup: String.raw`Get-CimInstance Win32_StartupCommand | Select-Object Name, Command, Location`,
+    topRam: String.raw`Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 10 Name, Id, @{Name="RAM_MB";Expression={[math]::Round($_.WorkingSet64/1MB,1)}}, Path | ConvertTo-Json`,
+    startup: String.raw`Get-CimInstance Win32_StartupCommand | Select-Object Name, Command, Location, User | ConvertTo-Json`,
     ping: String.raw`ping 8.8.8.8 -n 20`,
     disk: String.raw`Get-PSDrive -PSProvider FileSystem | Select-Object Name, @{Name="Usado_GB";Expression={[math]::Round($_.Used/1GB,2)}}, @{Name="Livre_GB";Expression={[math]::Round($_.Free/1GB,2)}}`
   };
@@ -929,6 +929,8 @@ sfc /scannow`,
   const modalFooter = document.getElementById("modal-footer");
   const modalClose = document.getElementById("modal-close");
   const toast = document.getElementById("toast");
+  const expertToggle = document.getElementById("expert-toggle");
+  const expertToggleText = document.getElementById("expert-toggle-text");
 
   const gaugeBar = document.getElementById("gauge-bar");
   const gaugeCirc = 2 * Math.PI * gaugeBar.r.baseVal.value;
@@ -940,8 +942,72 @@ sfc /scannow`,
   let confirmResolver = null;
   let toastTimer = null;
 
+  // ===== Modo expert =====
+  const EXPERT_KEY = "deblooy.expert.v1";
+  let modoExpert = false;
+
+  function carregarModoExpert() {
+    try {
+      modoExpert = localStorage.getItem(EXPERT_KEY) === "1";
+    } catch {
+      modoExpert = false;
+    }
+  }
+
+  function aplicarModoExpert() {
+    document.body.classList.toggle("expert-mode", modoExpert);
+    if (expertToggle) {
+      expertToggle.setAttribute("aria-pressed", String(modoExpert));
+      expertToggle.title = modoExpert
+        ? "Modo expert ativado: comandos e saídas técnicas visíveis"
+        : "Ative para ver os comandos de terminal executados por cada ação";
+    }
+    if (expertToggleText) {
+      expertToggleText.textContent = modoExpert ? "Modo expert: ON" : "Modo expert";
+    }
+  }
+
+  function alternarModoExpert() {
+    modoExpert = !modoExpert;
+    try {
+      localStorage.setItem(EXPERT_KEY, modoExpert ? "1" : "0");
+    } catch {
+      // armazenamento indisponível: mantém em memória
+    }
+    aplicarModoExpert();
+    mostrarToast(
+      modoExpert
+        ? "Modo expert ativado: os comandos de terminal agora ficam visíveis."
+        : "Modo expert desativado: os comandos de terminal foram ocultados.",
+      "ok"
+    );
+  }
+
+  function comandosDaAcao(acao) {
+    const vistos = new Set();
+    const lista = [];
+    for (const grupo of GRUPOS) {
+      for (const item of grupo.itens) {
+        if (item.acao !== acao) continue;
+        const comandos = Array.isArray(item.comandos) ? item.comandos : [item.comandos];
+        for (const cmd of comandos) {
+          if (cmd && !vistos.has(cmd)) {
+            vistos.add(cmd);
+            lista.push(cmd);
+          }
+        }
+      }
+    }
+    return lista;
+  }
+
   // ===== Guia =====
   function renderizarGuia() {
+    const dicaExpert = document.createElement("div");
+    dicaExpert.className = "expert-hint";
+    dicaExpert.textContent = "Os comandos de terminal estão ocultos. Ative o Modo expert no topo da janela para ver os comandos executados por cada ação.";
+    guideContent.appendChild(dicaExpert);
+
     for (const grupo of GRUPOS) {
       const chip = document.createElement("button");
       chip.type = "button";
@@ -1016,6 +1082,7 @@ sfc /scannow`,
     const comandos = Array.isArray(item.comandos) ? item.comandos : [item.comandos];
     if (comandos.length) {
       const pre = document.createElement("pre");
+      pre.className = "command-only";
       const code = document.createElement("code");
       code.textContent = comandos.filter(Boolean).join("\n\n");
       pre.appendChild(code);
@@ -1123,6 +1190,7 @@ sfc /scannow`,
     const comandos = Array.isArray(item.comandos) ? item.comandos : [item.comandos];
     if (comandos.length) {
       const details = document.createElement("details");
+      details.className = "command-only";
       const summary = document.createElement("summary");
       summary.textContent = "Ver comando executado no terminal";
       details.appendChild(summary);
@@ -1347,7 +1415,162 @@ sfc /scannow`,
     modal.classList.remove("hidden");
   }
 
-  function mostrarResultado(titulo, ok, texto) {
+  const APP_ACOES = new Set(["startup", "startup-list", "ram-check", "top-ram"]);
+
+  const ICONE_PLACEHOLDER = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18"/><circle cx="6.5" cy="6.5" r="0.6" fill="currentColor"/><path d="M8 14h8"/><path d="M8 17h5"/></svg>`;
+
+  const iconesFront = new Map();
+
+  async function buscarIcone(caminho) {
+    if (!caminho) return null;
+    if (iconesFront.has(caminho)) return iconesFront.get(caminho);
+    const promessa = (async () => {
+      try {
+        if (!window.api || typeof window.api.icone !== "function") return null;
+        return await window.api.icone(caminho);
+      } catch {
+        return null;
+      }
+    })();
+    iconesFront.set(caminho, promessa);
+    return promessa;
+  }
+
+  function extrairExecutavel(comando) {
+    if (!comando) return null;
+    const texto = String(comando).trim();
+    let m = texto.match(/^"([^"]+)"/);
+    if (m) return m[1];
+    m = texto.match(/^(.+?\.(?:exe|cmd|bat|com|msc|cpl|lnk))(?=\s|$)/i);
+    if (m) return m[1].replace(/^"|"$/g, "");
+    return null;
+  }
+
+  function parsearListaApps(texto) {
+    try {
+      const dados = JSON.parse(texto);
+      if (Array.isArray(dados)) return dados;
+      if (dados && typeof dados === "object") return [dados];
+    } catch {
+      // não é JSON: mantém a saída de texto normal
+    }
+    return null;
+  }
+
+  function criarLinhaApp(item, tipo) {
+    const row = document.createElement("div");
+    row.className = "app-row";
+
+    const iconWrap = document.createElement("span");
+    iconWrap.className = "app-icon";
+    iconWrap.innerHTML = ICONE_PLACEHOLDER;
+    row.appendChild(iconWrap);
+
+    const info = document.createElement("div");
+    info.className = "app-info";
+
+    const nome = document.createElement("div");
+    nome.className = "app-name";
+    nome.textContent = item.name || "Sem nome";
+    info.appendChild(nome);
+
+    const meta = document.createElement("div");
+    meta.className = "app-meta";
+    if (tipo === "startup") {
+      meta.textContent = item.user ? `Inicia com o Windows • ${item.user}` : "Inicia com o Windows";
+    } else {
+      meta.textContent = item.id != null ? `Processo #${item.id}` : "Processo";
+    }
+    info.appendChild(meta);
+
+    if (modoExpert) {
+      const extra = document.createElement("div");
+      extra.className = "app-extra";
+      if (tipo === "startup") {
+        const partes = [];
+        if (item.command) partes.push(`Comando: ${item.command}`);
+        if (item.location) partes.push(`Local: ${item.location}`);
+        extra.textContent = partes.join("\n") || "Sem detalhes técnicos.";
+      } else {
+        extra.textContent = `Caminho: ${item.path || "indisponível"}`;
+      }
+      info.appendChild(extra);
+    }
+
+    row.appendChild(info);
+
+    if (tipo === "ram") {
+      const valor = document.createElement("span");
+      valor.className = "app-value";
+      const mb = Number(item.ramMb);
+      valor.textContent = Number.isFinite(mb) ? `${mb} MB` : "-- MB";
+      row.appendChild(valor);
+    }
+
+    const caminho = tipo === "startup" ? extrairExecutavel(item.command) : item.path;
+    if (caminho) {
+      buscarIcone(caminho).then((dataUrl) => {
+        if (!dataUrl) return;
+        const img = document.createElement("img");
+        img.alt = "";
+        img.src = dataUrl;
+        iconWrap.innerHTML = "";
+        iconWrap.appendChild(img);
+      });
+    }
+
+    return row;
+  }
+
+  function criarListaApps(itens, tipo) {
+    const wrap = document.createElement("div");
+
+    const resumo = document.createElement("p");
+    resumo.className = "modal-text";
+    if (tipo === "startup") {
+      resumo.textContent = itens.length === 1
+        ? "1 programa inicia junto com o Windows:"
+        : `${itens.length} programas iniciam junto com o Windows:`;
+    } else {
+      resumo.textContent = "Processos que mais consomem memória RAM agora:";
+    }
+    wrap.appendChild(resumo);
+
+    if (!itens.length) {
+      const vazio = document.createElement("div");
+      vazio.className = "app-empty";
+      vazio.textContent = "Nenhum item encontrado.";
+      wrap.appendChild(vazio);
+      return wrap;
+    }
+
+    const lista = document.createElement("div");
+    lista.className = "app-list";
+    for (const item of itens) {
+      lista.appendChild(criarLinhaApp(item, tipo));
+    }
+    wrap.appendChild(lista);
+    return wrap;
+  }
+
+  function adicionarBlocoExpert(container, titulo, conteudo) {
+    const bloco = document.createElement("div");
+    bloco.className = "expert-block";
+
+    const rotulo = document.createElement("div");
+    rotulo.className = "expert-block-title";
+    rotulo.textContent = titulo;
+    bloco.appendChild(rotulo);
+
+    const pre = document.createElement("pre");
+    pre.className = "output";
+    pre.textContent = conteudo;
+    bloco.appendChild(pre);
+
+    container.appendChild(bloco);
+  }
+
+  function mostrarResultado(titulo, ok, texto, acao) {
     confirmResolver = null;
     modalTitle.textContent = titulo;
     modalBody.innerHTML = "";
@@ -1358,10 +1581,27 @@ sfc /scannow`,
     status.textContent = ok ? "Concluído" : "Falha ao executar";
     modalBody.appendChild(status);
 
-    const pre = document.createElement("pre");
-    pre.className = "output";
-    pre.textContent = texto || (ok ? "Concluído." : "Erro desconhecido.");
-    modalBody.appendChild(pre);
+    const lista = ok && APP_ACOES.has(acao) ? parsearListaApps(texto) : null;
+
+    if (lista) {
+      const tipo = acao === "startup" || acao === "startup-list" ? "startup" : "ram";
+      modalBody.appendChild(criarListaApps(lista, tipo));
+    } else {
+      const pre = document.createElement("pre");
+      pre.className = "output";
+      pre.textContent = texto || (ok ? "Concluído." : "Erro desconhecido.");
+      modalBody.appendChild(pre);
+    }
+
+    if (modoExpert && ok) {
+      const comandos = comandosDaAcao(acao);
+      if (comandos.length) {
+        adicionarBlocoExpert(modalBody, "Comandos executados no terminal", comandos.join("\n\n"));
+      }
+      if (lista) {
+        adicionarBlocoExpert(modalBody, "Saída bruta do terminal", texto);
+      }
+    }
 
     const fechar = criarBotao("Fechar", "btn btn-primary", () => fecharModal(false));
     modalFooter.appendChild(fechar);
@@ -1426,7 +1666,11 @@ sfc /scannow`,
     barEl.style.width = `${limitado}%`;
   }
 
+  let statsEmAndamento = false;
+
   async function atualizarStats() {
+    if (statsEmAndamento) return;
+    statsEmAndamento = true;
     try {
       const stats = await window.api.stats();
       ultimoStats = stats;
@@ -1437,6 +1681,8 @@ sfc /scannow`,
       atualizarSaude();
     } catch {
       // sem estatísticas: mantém os valores atuais
+    } finally {
+      statsEmAndamento = false;
     }
   }
 
@@ -1475,21 +1721,23 @@ sfc /scannow`,
         const mostrarModal = SEMPRE_MODAL.has(acao) || DIAGNOSTICOS.has(acao) || texto.length > 160;
 
         if (mostrarModal) {
-          mostrarResultado(tituloDaAcao(acao), true, texto || "Concluído.");
+          mostrarResultado(tituloDaAcao(acao), true, texto || "Concluído.", acao);
         } else {
           fecharModal(false);
           mostrarToast(texto || "Concluído.");
         }
       } else {
         const erro = (resposta && resposta.erro) || "Erro desconhecido";
-        mostrarResultado(tituloDaAcao(acao), false, erro);
+        mostrarResultado(tituloDaAcao(acao), false, erro, acao);
       }
     } catch (erro) {
       const mensagem = erro && erro.message ? erro.message : String(erro);
-      mostrarResultado(tituloDaAcao(acao), false, mensagem);
+      mostrarResultado(tituloDaAcao(acao), false, mensagem, acao);
     } finally {
       executando = false;
       bloquearBotoes(false);
+      // Ações como limpeza/otimização podem mudar o uso de disco/RAM: atualiza já.
+      atualizarStats();
     }
   }
 
@@ -1510,6 +1758,7 @@ sfc /scannow`,
 
   tabGuide.addEventListener("click", () => abrirGuia());
   guideClose.addEventListener("click", fecharGuia);
+  if (expertToggle) expertToggle.addEventListener("click", alternarModoExpert);
   for (const tab of tabs) {
     tab.addEventListener("click", () => ativarView(tab.dataset.view));
   }
@@ -1529,10 +1778,17 @@ sfc /scannow`,
   });
 
   // ===== Inicialização =====
+  carregarModoExpert();
+  aplicarModoExpert();
   renderizarGuia();
   renderizarLimpeza();
   renderizarOtimizacoes("todos");
   atualizarSaude();
   atualizarStats();
-  window.setInterval(atualizarStats, 4000);
+  // Atualiza o uso de CPU, RAM e disco a cada 1 segundo, continuamente.
+  window.setInterval(atualizarStats, 1000);
+  window.addEventListener("focus", atualizarStats);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) atualizarStats();
+  });
 })();
