@@ -9,6 +9,8 @@ const exe = app.isPackaged
   ? path.join(process.resourcesPath, 'backend', 'backend.exe')
   : path.join(__dirname, 'bin-backend', 'backend.exe');
 
+const icon = path.join(__dirname, 'build', 'icon.ico');
+
 ipcMain.handle('executar', (_evento, acao) => new Promise((ok) => {
   if (!ACOES_PERMITIDAS.has(acao)) {
     return ok({ ok: false, erro: 'Ação inválida' });
@@ -25,6 +27,7 @@ ipcMain.handle('executar', (_evento, acao) => new Promise((ok) => {
 app.whenReady().then(() => {
   const win = new BrowserWindow({
     webPreferences: { preload: path.join(__dirname, 'preload.js') },
+    icon,
     width: 900,
     height: 650,
     backgroundColor: '#000000',

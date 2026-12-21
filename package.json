@@ -10,8 +10,15 @@
   },
   "build": {
     "productName": "Deblooy",
-    "files": ["main.js", "preload.js", "Front/**/*"],
-    "extraResources": [{ "from": "bin-backend", "to": "backend" }]
+    "files": ["main.js", "preload.js", "Front/**/*", "build/icon.ico"],
+    "extraResources": [{ "from": "bin-backend", "to": "backend" }],
+    "win": {
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
+    }
   },
   "devDependencies": {
     "electron": "^45.8.2",
