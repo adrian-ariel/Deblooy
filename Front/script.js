@@ -638,6 +638,73 @@ sfc /scannow`,
     }
   ];
 
+  // ===== Exemplos práticos exibidos nos cartões e no guia =====
+  const EXEMPLOS = {
+    "btn-optimize-all": "PC novo ou sem manutenção há meses: aplica o pacote recomendado de limpeza e otimização de uma vez.",
+    "btn-restore-point": "Antes de testar otimizações de nível alto, crie um ponto para poder voltar pelo Windows.",
+    "btn-clean-temp": "Quer limpar vários caches de uma vez. Se quiser limpar só a Lixeira ou só os temporários, use a aba Limpeza de disco.",
+    "btn-startup": "O PC demora para ligar: descubra quais programas abrem junto com o Windows.",
+    "btn-gamer-mode": "Você joga e quer um pacote pronto de ajustes de jogos; reinicie depois para aplicar HAGS e agendamento.",
+    "btn-ram-check": "Antes de abrir um jogo pesado, veja quais programas estão consumindo mais RAM.",
+    "btn-privacy": "Enquanto joga, impede que apps da Microsoft Store fiquem rodando em segundo plano.",
+    "btn-power": "PC na tomada: mantém clocks mais altos de CPU para jogos e tarefas pesadas.",
+    "temp": "Depois de instalar ou atualizar programas, sobram arquivos em %TEMP%. Limpar só isso é seguro e não mexe na Lixeira nem em documentos.",
+    "temp-windows": "O Windows acumula logs e sobras de instalação em C:\\Windows\\Temp. Pede administrador e não apaga arquivos pessoais.",
+    "prefetch": "Boot ou abertura de programas lenta por acúmulo antigo de pré-carregamento: o Windows recria só o que é usado.",
+    "update-cache": "Disco C: cheio após muitas atualizações: apaga só os instaladores já baixados em SoftwareDistribution\\Download e religa o Windows Update.",
+    "d3d-cache": "Depois de atualizar o driver de vídeo, alguns jogos ficam com stutter; limpar o cache de shaders faz o jogo recriá-los.",
+    "wer": "Relatórios antigos de travamentos acumulam centenas de MB em ProgramData; limpar só o WER não afeta programas.",
+    "lixeira": "Você quer liberar espaço rápido e não precisa recuperar nada da Lixeira. Como é irreversível, o app pede confirmação.",
+    "miniaturas": "Miniaturas desatualizadas ou corrompidas no Explorer; o Windows recria o cache conforme você navega nas pastas.",
+    "winsxs": "Após várias atualizações grandes do Windows, reduz o tamanho da pasta WinSxS sem remover a capacidade de desfazer atualizações recentes.",
+    "cleanmgr-set": "Você quer escolher manualmente itens como Windows.old, logs e miniaturas. Primeiro marque as opções aqui; depois execute a limpeza agendada.",
+    "cleanmgr-run": "Depois de marcar as opções em \"Configurar Limpeza de Disco\", rode este botão para aplicar a limpeza escolhida.",
+    "hibernate-off": "Notebook com SSD e 16 GB de RAM em que você não usa hibernação e quer liberar ~6–12 GB do hiberfil.sys. Reative em Restaurar padrão se usar.",
+    "trim": "Manutenção periódica do SSD para manter a velocidade de escrita; não apaga arquivos nem formata nada.",
+    "defrag": "HD mecânico antigo com muitos arquivos fragmentados. Em SSD não use; confira se a letra D: é realmente o seu HD.",
+    "restore-enable": "Antes de mexer em otimizações, ative a Proteção do Sistema para permitir um ponto de restauração no C:.",
+    "restore-point": "Crie um ponto antes de aplicar otimizações de nível alto para poder voltar depois pelo Windows.",
+    "power-list": "Você quer saber qual plano de energia está ativo ou copiar o GUID de um plano criado.",
+    "power-ultimate": "Você quer o plano oculto de Desempenho Máximo; depois copie o GUID da saída e ative com powercfg /setactive <GUID>.",
+    "power-high": "PC ligado à tomada: evita quedas de clock da CPU durante jogos e tarefas pesadas.",
+    "power-balanced": "Voltar ao equilíbrio entre desempenho e consumo após testar outro plano.",
+    "power-saver": "Notebook longe da tomada e tarefas leves: reduz o desempenho máximo para economizar bateria.",
+    "game-mode": "Ao abrir um jogo, o Windows prioriza o jogo e reduz interrupções do Windows Update e tarefas em segundo plano.",
+    "dns": "Sites ou jogos online com falha de rota ou ping instável: limpa só o cache de DNS, sem alterar servidores DNS.",
+    "trim-baixo": "Manutenção leve para manter o carregamento de jogos e do Windows estável.",
+    "visual-effects": "Em PCs mais fracos, menus e janelas ficam mais responsivos; você perde animações e transparências.",
+    "background-apps-off": "Enquanto joga, Clima, Notícias e Fotos não ficam consumindo RAM e CPU em segundo plano.",
+    "power-throttling-off": "Evita que o Windows reduza o desempenho de processos contínuos em segundo plano; útil para jogos e compilações.",
+    "power-high-medio": "Reduz atrasos de resposta da CPU durante uso intenso; aumenta um pouco o consumo de energia.",
+    "game-dvr-off": "Você não grava clipes com Xbox Game Bar e quer liberar GPU e RAM usadas pela gravação em segundo plano.",
+    "hags-on": "GPU compatível com Frame Generation pede HAGS ativado; reinicie após aplicar. Em GPU antiga, teste e reverta se houver instabilidade.",
+    "network-games-tweaks": "Em jogos online, remove a limitação artificial de rede e reduz a CPU reservada a tarefas de fundo. Reinicie depois.",
+    "mouse-accel-off": "Em FPS, a mira fica linear e previsível (movimento 1:1). Se preferir o comportamento padrão, use Restaurar mouse.",
+    "sysmain-off": "Em SSD, evita o pré-carregamento constante na RAM. Em HD mecânico, mantenha ativado.",
+    "restore-defaults": "Você testou os ajustes e quer voltar tudo ao padrão do Windows de uma vez. Reinicie depois.",
+    "restore-power": "Voltar ao plano Equilibrado e reativar a hibernação/Inicialização Rápida.",
+    "restore-visual": "Devolver animações e transparências ao controle automático do Windows.",
+    "restore-background": "Permitir que apps da Microsoft Store voltem a rodar em segundo plano.",
+    "restore-throttling": "Remover o bloqueio do Power Throttling e voltar ao comportamento padrão.",
+    "restore-dvr": "Voltar a gravar clipes com Xbox Game Bar.",
+    "restore-hags": "Se um jogo ou driver ficou instável após ativar HAGS, volte ao valor padrão 1.",
+    "restore-multimedia": "Voltar NetworkThrottlingIndex, SystemResponsiveness e prioridade de jogos aos valores de fábrica.",
+    "restore-mouse": "Voltar a aceleração do ponteiro padrão do Windows.",
+    "restore-sysmain": "Reativar o SysMain em HD mecânico ou após testes em SSD.",
+    "network-reset": "Perda de pacotes, ping instável ou erros de conexão em jogos online. A rede cai por alguns segundos; reinicie depois.",
+    "repair-system": "Jogos com crash ou anti-cheat reclamando de DLLs: verifica e repara arquivos do Windows. Pode demorar.",
+    "top-ram": "Antes de abrir um jogo, veja quais programas estão consumindo mais RAM e feche os desnecessários.",
+    "startup-list": "O PC demora para iniciar: veja a lista e desative apps desnecessários no Gerenciador de Tarefas.",
+    "ping-test": "Antes de entrar em partida competitiva, teste latência e perda de pacotes para 8.8.8.8.",
+    "disk-usage": "Veja rapidamente quanto espaço livre resta em C: e D: antes de decidir o que limpar."
+  };
+
+  for (const grupo of GRUPOS) {
+    for (const item of grupo.itens) {
+      if (EXEMPLOS[item.id]) item.exemplo = EXEMPLOS[item.id];
+    }
+  }
+
   // ===== Índices auxiliares =====
   const TITULOS_ACAO = new Map();
   const ADMIN_ACOES = new Set();
@@ -849,8 +916,13 @@ sfc /scannow`,
   const guide = document.getElementById("guide");
   const guideNav = document.getElementById("guide-nav");
   const guideContent = document.getElementById("guide-content");
-  const guideBtn = document.getElementById("guide-btn");
+  const tabGuide = document.getElementById("tab-guide");
   const guideClose = document.getElementById("guide-close");
+  const tabs = document.querySelectorAll(".tab[data-view]");
+  const views = document.querySelectorAll(".view");
+  const cleanGrid = document.getElementById("clean-grid");
+  const optimizeFilters = document.getElementById("optimize-filters");
+  const optimizeContent = document.getElementById("optimize-content");
   const modal = document.getElementById("modal");
   const modalTitle = document.getElementById("modal-title");
   const modalBody = document.getElementById("modal-body");
@@ -931,6 +1003,16 @@ sfc /scannow`,
     desc.textContent = item.descricao;
     article.appendChild(desc);
 
+    if (item.exemplo) {
+      const exemplo = document.createElement("div");
+      exemplo.className = "guide-example";
+      const rotulo = document.createElement("strong");
+      rotulo.textContent = "Exemplo: ";
+      exemplo.appendChild(rotulo);
+      exemplo.appendChild(document.createTextNode(item.exemplo));
+      article.appendChild(exemplo);
+    }
+
     const comandos = Array.isArray(item.comandos) ? item.comandos : [item.comandos];
     if (comandos.length) {
       const pre = document.createElement("pre");
@@ -968,6 +1050,7 @@ sfc /scannow`,
 
   function abrirGuia(ancora) {
     guide.classList.remove("hidden");
+    if (tabGuide) tabGuide.classList.add("is-open");
     if (ancora) {
       const alvo = document.getElementById(`guide-item-${ancora}`);
       if (alvo) {
@@ -984,6 +1067,199 @@ sfc /scannow`,
 
   function fecharGuia() {
     guide.classList.add("hidden");
+    if (tabGuide) tabGuide.classList.remove("is-open");
+  }
+
+  // ===== Abas e cartões de ações individuais =====
+  function ativarView(nome) {
+    for (const tab of tabs) {
+      tab.classList.toggle("is-active", tab.dataset.view === nome);
+    }
+    for (const view of views) {
+      view.classList.toggle("is-active", view.id === `view-${nome}`);
+    }
+  }
+
+  function grupoPorId(id) {
+    return GRUPOS.find((grupo) => grupo.id === id);
+  }
+
+  function criarCartaoAcao(item, rotuloPadrao) {
+    const article = document.createElement("article");
+    article.className = "action-card";
+    article.dataset.cardAction = item.acao || "";
+    article.dataset.cardItem = item.id;
+
+    const head = document.createElement("div");
+    head.className = "guide-item-head";
+
+    const titulo = document.createElement("h3");
+    titulo.textContent = item.titulo;
+    head.appendChild(titulo);
+
+    const badges = document.createElement("div");
+    badges.className = "badges";
+    if (item.admin) badges.appendChild(criarBadge("UAC", "admin"));
+    if (item.reiniciar) badges.appendChild(criarBadge("Reiniciar após", "restart"));
+    if (item.demorado) badges.appendChild(criarBadge("Pode demorar", ""));
+    if (item.perigoso) badges.appendChild(criarBadge("Atenção", "danger"));
+    head.appendChild(badges);
+    article.appendChild(head);
+
+    if (item.exemplo) {
+      const exemplo = document.createElement("div");
+      exemplo.className = "action-example";
+      const rotulo = document.createElement("strong");
+      rotulo.textContent = "Exemplo: ";
+      exemplo.appendChild(rotulo);
+      exemplo.appendChild(document.createTextNode(item.exemplo));
+      article.appendChild(exemplo);
+    }
+
+    const desc = document.createElement("p");
+    desc.textContent = item.descricao;
+    article.appendChild(desc);
+
+    const comandos = Array.isArray(item.comandos) ? item.comandos : [item.comandos];
+    if (comandos.length) {
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      summary.textContent = "Ver comando executado no terminal";
+      details.appendChild(summary);
+      const pre = document.createElement("pre");
+      const code = document.createElement("code");
+      code.textContent = comandos.filter(Boolean).join("\n\n");
+      pre.appendChild(code);
+      details.appendChild(pre);
+      article.appendChild(details);
+    }
+
+    if (item.aviso) {
+      const aviso = document.createElement("div");
+      aviso.className = "guide-warning";
+      aviso.textContent = `Atenção: ${item.aviso}`;
+      article.appendChild(aviso);
+    }
+
+    const footer = document.createElement("div");
+    footer.className = "action-footer";
+
+    if (item.acao) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn-outline";
+      btn.dataset.action = item.acao;
+      btn.textContent = item.botao || rotuloPadrao || "Executar";
+      footer.appendChild(btn);
+
+      if (APLICADAS_MAP[item.acao]) {
+        const tag = document.createElement("span");
+        tag.className = "applied-tag hidden";
+        tag.dataset.appliedFor = item.acao;
+        tag.textContent = "Aplicado";
+        footer.appendChild(tag);
+      }
+    }
+
+    article.appendChild(footer);
+    return article;
+  }
+
+  function renderizarLimpeza() {
+    if (!cleanGrid) return;
+    const grupo = grupoPorId("limpeza");
+    if (!grupo) return;
+    for (const item of grupo.itens) {
+      cleanGrid.appendChild(criarCartaoAcao(item, item.acao === "lixeira" ? "Esvaziar Lixeira" : "Limpar agora"));
+    }
+    atualizarCartoesAplicados();
+  }
+
+  const OPTIMIZE_GROUPS = [
+    { id: "nivel-baixo", filtro: "baixo" },
+    { id: "nivel-medio", filtro: "medio" },
+    { id: "nivel-alto", filtro: "alto" },
+    { id: "energia", filtro: "energia" },
+    { id: "restaurar", filtro: "restaurar" },
+    { id: "extras", filtro: "extras" }
+  ];
+
+  const OPTIMIZE_FILTROS = [
+    { id: "todos", rotulo: "Todos" },
+    { id: "baixo", rotulo: "Nível baixo" },
+    { id: "medio", rotulo: "Nível médio" },
+    { id: "alto", rotulo: "Nível alto" },
+    { id: "energia", rotulo: "Energia" },
+    { id: "restaurar", rotulo: "Restaurar padrão" },
+    { id: "extras", rotulo: "Diagnóstico e reparo" }
+  ];
+
+  function rotuloOtimizacao(item, grupoId) {
+    if (grupoId === "restaurar") return "Restaurar";
+    if (grupoId === "extras") {
+      return ["top-ram", "startup-list", "ping-test", "disk-usage"].includes(item.acao) ? "Verificar" : "Executar";
+    }
+    if (grupoId === "energia") {
+      return item.acao === "power-list" ? "Listar" : "Ativar";
+    }
+    return "Aplicar";
+  }
+
+  function renderizarOtimizacoes(filtro = "todos") {
+    if (!optimizeContent || !optimizeFilters) return;
+
+    optimizeFilters.innerHTML = "";
+    for (const f of OPTIMIZE_FILTROS) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = `filter-chip${f.id === filtro ? " is-active" : ""}`.trim();
+      chip.textContent = f.rotulo;
+      chip.addEventListener("click", () => renderizarOtimizacoes(f.id));
+      optimizeFilters.appendChild(chip);
+    }
+
+    optimizeContent.innerHTML = "";
+    for (const cfg of OPTIMIZE_GROUPS) {
+      if (filtro !== "todos" && filtro !== cfg.filtro) continue;
+      const grupo = grupoPorId(cfg.id);
+      if (!grupo) continue;
+
+      const secao = document.createElement("section");
+      secao.className = "optimize-group";
+      secao.id = `opt-group-${grupo.id}`;
+
+      const titulo = document.createElement("h3");
+      titulo.textContent = grupo.titulo;
+      secao.appendChild(titulo);
+
+      if (grupo.descricao) {
+        const desc = document.createElement("p");
+        desc.className = "group-desc";
+        desc.textContent = grupo.descricao;
+        secao.appendChild(desc);
+      }
+
+      const grid = document.createElement("div");
+      grid.className = "action-grid";
+      for (const item of grupo.itens) {
+        grid.appendChild(criarCartaoAcao(item, rotuloOtimizacao(item, cfg.id)));
+      }
+      secao.appendChild(grid);
+      optimizeContent.appendChild(secao);
+    }
+
+    atualizarCartoesAplicados();
+  }
+
+  function atualizarCartoesAplicados() {
+    document.querySelectorAll("[data-applied-for]").forEach((tag) => {
+      const acao = tag.dataset.appliedFor;
+      const itens = APLICADAS_MAP[acao] || [];
+      const aplicado = itens.some((a) => aplicadas.has(a));
+      tag.classList.toggle("hidden", !aplicado);
+      const card = tag.closest(".action-card");
+      if (card) card.classList.toggle("is-applied", aplicado);
+    });
   }
 
   // ===== Modal =====
@@ -1193,6 +1469,7 @@ sfc /scannow`,
       if (resposta && resposta.ok) {
         marcarAplicadas(acao);
         atualizarSaude();
+        atualizarCartoesAplicados();
 
         const texto = resposta.texto || "";
         const mostrarModal = SEMPRE_MODAL.has(acao) || DIAGNOSTICOS.has(acao) || texto.length > 160;
@@ -1231,8 +1508,11 @@ sfc /scannow`,
     }
   });
 
-  guideBtn.addEventListener("click", () => abrirGuia());
+  tabGuide.addEventListener("click", () => abrirGuia());
   guideClose.addEventListener("click", fecharGuia);
+  for (const tab of tabs) {
+    tab.addEventListener("click", () => ativarView(tab.dataset.view));
+  }
   modalClose.addEventListener("click", () => fecharModal(false));
 
   modal.addEventListener("click", (evento) => {
@@ -1250,6 +1530,8 @@ sfc /scannow`,
 
   // ===== Inicialização =====
   renderizarGuia();
+  renderizarLimpeza();
+  renderizarOtimizacoes("todos");
   atualizarSaude();
   atualizarStats();
   window.setInterval(atualizarStats, 4000);
