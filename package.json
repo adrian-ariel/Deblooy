@@ -1,0 +1,20 @@
+{
+  "name": "deblooy",
+  "version": "1.0.0",
+  "description": "Otimizador de Windows",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "backend": "dotnet publish backend -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o bin-backend",
+    "dist": "electron-builder --win"
+  },
+  "build": {
+    "productName": "Deblooy",
+    "files": ["main.js", "preload.js", "Front/**/*"],
+    "extraResources": [{ "from": "bin-backend", "to": "backend" }]
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

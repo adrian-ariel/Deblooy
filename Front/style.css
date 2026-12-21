@@ -1,0 +1,756 @@
+/* ===== Variáveis da paleta (exclusivamente preto, branco e cinzas) ===== */
+:root {
+  --bg: #000000;
+  --panel: #0A0A0A;
+  --border: #262626;
+  --white: #FFFFFF;
+  --text-muted: #A3A3A3;
+  --text-light: #D4D4D4;
+
+  --btn-size: clamp(176px, 28vw, 224px);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-elastic: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ===== Reset e base ===== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  background-color: var(--bg);
+  color: var(--white);
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ===== Fundo vivo: grade cinza-escura em movimento lento ===== */
+.bg-grid {
+  position: fixed;
+  inset: -64px;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, var(--border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+  background-size: 56px 56px;
+  opacity: 0.32;
+  will-change: transform;
+  animation: gridDrift 22s linear infinite;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000000 18%, transparent 78%);
+  mask-image: radial-gradient(circle at 50% 50%, #000000 18%, transparent 78%);
+}
+
+@keyframes gridDrift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(56px, 56px, 0);
+  }
+}
+
+.fx-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* ===== Estrutura principal ===== */
+.app {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  padding: clamp(20px, 3.5vw, 36px);
+}
+
+/* ===== Cabeçalho e marca ===== */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  justify-self: start;
+  align-self: start;
+}
+
+.robot-wrap {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  transform-origin: center bottom;
+  will-change: transform, opacity;
+  animation: logoDrop 0.85s var(--ease-elastic) both;
+}
+
+.robot-icon {
+  display: block;
+  width: 44px;
+  height: 44px;
+  overflow: visible;
+}
+
+/* Partes animáveis do robô */
+.robot-antenna {
+  transform-origin: 32px 19px;
+  will-change: transform;
+}
+
+.robot-eye {
+  transform-origin: center;
+  transform-box: fill-box;
+  will-change: transform;
+}
+
+.robot-mouth-neutral {
+  transform-origin: center;
+  transform-box: fill-box;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.robot-mouth-smile {
+  opacity: 0;
+  transform-origin: center;
+  transform-box: fill-box;
+  transform: scale(0.7);
+  transition: opacity 0.3s ease, transform 0.35s var(--ease-elastic);
+}
+
+/* Animação do robô durante a limpeza */
+.app[data-state="cleaning"] .robot-wrap {
+  animation: robotWork 0.38s ease-in-out infinite;
+}
+
+.app[data-state="cleaning"] .robot-antenna {
+  animation: antennaWobble 0.45s ease-in-out infinite alternate;
+}
+
+.app[data-state="cleaning"] .robot-eye {
+  animation: eyeBlink 1.35s ease-in-out infinite;
+}
+
+/* Animação do robô no estado concluído */
+.app[data-state="done"] .robot-wrap {
+  animation: robotCheer 0.65s var(--ease-elastic);
+}
+
+.app[data-state="done"] .robot-mouth-neutral {
+  opacity: 0;
+  transform: scaleX(0.4);
+}
+
+.app[data-state="done"] .robot-mouth-smile {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@keyframes logoDrop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -48px, 0) scale(0.85);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, 6px, 0) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes robotWork {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate3d(-1.5px, -1px, 0) rotate(-2deg);
+  }
+  75% {
+    transform: translate3d(1.5px, 1px, 0) rotate(2deg);
+  }
+}
+
+@keyframes antennaWobble {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+
+@keyframes eyeBlink {
+  0%, 40%, 52%, 100% {
+    transform: scaleY(1);
+  }
+  46% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes robotCheer {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  40% {
+    transform: translate3d(0, -6px, 0) scale(1.08);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.brand-name {
+  font-family: "Space Grotesk", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.3rem, 2.2vw, 1.55rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--white);
+  display: inline-flex;
+}
+
+.brand-letter {
+  display: inline-block;
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  animation: letterReveal 0.5s var(--ease-out-expo) forwards;
+}
+
+@keyframes letterReveal {
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.brand-subtitle {
+  font-size: clamp(0.75rem, 1.2vw, 0.85rem);
+  font-weight: 400;
+  color: var(--text-muted);
+  opacity: 0;
+  transform: translate3d(0, 6px, 0);
+  animation: fadeSlideUp 0.55s var(--ease-out-expo) 0.55s forwards;
+}
+
+@keyframes fadeSlideUp {
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* ===== Palco central ===== */
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(28px, 4.5vw, 40px);
+  padding-bottom: clamp(24px, 6vh, 52px);
+}
+
+.button-orbit {
+  position: relative;
+  width: var(--btn-size);
+  height: var(--btn-size);
+  display: grid;
+  place-items: center;
+  will-change: transform, opacity;
+  animation: orbitEnter 0.9s var(--ease-elastic) 0.2s both;
+}
+
+@keyframes orbitEnter {
+  0% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ===== Anéis radar (botão em repouso) ===== */
+.radar-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid var(--white);
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: radarPulse 3.6s cubic-bezier(0.2, 0.65, 0.35, 1) infinite;
+}
+
+.radar-ring-2 {
+  animation-delay: 1.2s;
+}
+
+.radar-ring-3 {
+  animation-delay: 2.4s;
+}
+
+@keyframes radarPulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.42;
+  }
+  100% {
+    transform: scale(1.78);
+    opacity: 0;
+  }
+}
+
+/* Esconde anéis radar fora do repouso */
+.app[data-state="cleaning"] .radar-ring,
+.app[data-state="done"] .radar-ring {
+  animation-play-state: paused;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+/* ===== Anel SVG de progresso e rotação ===== */
+.progress-svg {
+  position: absolute;
+  inset: -14px;
+  width: calc(100% + 28px);
+  height: calc(100% + 28px);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.92);
+  transition: opacity 0.35s ease, transform 0.45s var(--ease-out-expo);
+  z-index: 3;
+}
+
+.app[data-state="cleaning"] .progress-svg,
+.app[data-state="done"] .progress-svg {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.progress-track {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 3;
+}
+
+.progress-bar {
+  fill: none;
+  stroke: var(--white);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  transform-origin: 120px 120px;
+  transform: rotate(-90deg);
+  stroke-dasharray: 691.15;
+  stroke-dashoffset: 691.15;
+  transition: stroke-dashoffset 0.45s var(--ease-out-expo);
+}
+
+.progress-spinner {
+  fill: none;
+  stroke: var(--text-light);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 96 600;
+  transform-origin: 120px 120px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.app[data-state="cleaning"] .progress-spinner {
+  opacity: 0.7;
+  animation: ringSpin 1.15s linear infinite;
+}
+
+@keyframes ringSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ===== Botão principal único ===== */
+.clean-btn {
+  position: relative;
+  z-index: 4;
+  width: var(--btn-size);
+  height: var(--btn-size);
+  border-radius: 50%;
+  border: 1.5px solid var(--white);
+  background-color: var(--panel);
+  color: var(--white);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  outline: none;
+  will-change: transform, box-shadow;
+  transition:
+    transform 0.28s var(--ease-elastic),
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+  box-shadow: 0 0 0 0 rgba(255, 255, 255, 0), 0 0 36px -6px rgba(255, 255, 255, 0.2);
+}
+
+/* Brilho suave que respira em repouso */
+.btn-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.16), transparent 68%);
+  opacity: 0.55;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: glowBreathe 3s ease-in-out infinite;
+}
+
+@keyframes glowBreathe {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.06);
+  }
+}
+
+/* Reflexo de luz atravessando no hover */
+.btn-sheen {
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 65%
+  );
+  transform: translate3d(-110%, 0, 0);
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Camada de ripple */
+.ripple-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  background-color: var(--white);
+  opacity: 0.35;
+  transform: scale(0);
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: rippleExpand 0.65s var(--ease-out-expo) forwards;
+}
+
+@keyframes rippleExpand {
+  to {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+/* Interações do botão */
+@media (hover: hover) {
+  .app[data-state="idle"] .clean-btn:hover {
+    transform: scale(1.07);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 0 56px 2px rgba(255, 255, 255, 0.36);
+  }
+
+  .app[data-state="idle"] .clean-btn:hover .btn-glow {
+    opacity: 1;
+  }
+
+  .app[data-state="idle"] .clean-btn:hover .btn-sheen {
+    animation: sheenSweep 0.75s var(--ease-out-expo) forwards;
+  }
+}
+
+@keyframes sheenSweep {
+  from {
+    transform: translate3d(-110%, 0, 0);
+  }
+  to {
+    transform: translate3d(110%, 0, 0);
+  }
+}
+
+/* Afunda rapidamente no clique */
+.app[data-state="idle"] .clean-btn:active,
+.clean-btn.is-pressed {
+  transform: scale(0.91);
+  transition-duration: 0.1s;
+}
+
+/* Foco visível por teclado */
+.clean-btn:focus-visible {
+  outline: 3px solid var(--white);
+  outline-offset: 8px;
+}
+
+/* Estado: limpando */
+.app[data-state="cleaning"] .clean-btn {
+  cursor: wait;
+  border-color: var(--border);
+  transform: scale(0.95);
+  box-shadow: 0 0 32px -4px rgba(255, 255, 255, 0.14);
+}
+
+/* Estado: concluído */
+.app[data-state="done"] .clean-btn {
+  cursor: default;
+  background-color: var(--white);
+  border-color: var(--white);
+  color: var(--bg);
+  transform: scale(1.04);
+  box-shadow: 0 0 64px 4px rgba(255, 255, 255, 0.38);
+}
+
+/* ===== Conteúdo interno do botão ===== */
+.btn-content {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.btn-label,
+.btn-percent,
+.check-svg {
+  grid-area: 1 / 1;
+  transition: opacity 0.25s ease, transform 0.35s var(--ease-out-expo);
+}
+
+.btn-label {
+  font-family: "Space Grotesk", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.45rem, 3vw, 1.85rem);
+  letter-spacing: -0.02em;
+  color: var(--white);
+}
+
+.btn-percent {
+  font-family: "Space Grotesk", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.9rem, 4vw, 2.5rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  color: var(--white);
+  opacity: 0;
+  transform: scale(0.75);
+}
+
+.check-svg {
+  width: 38%;
+  height: 38%;
+  opacity: 0;
+  transform: scale(0.8);
+}
+
+.check-path {
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 60;
+  stroke-dashoffset: 60;
+}
+
+/* Troca de conteúdo por estado */
+.app[data-state="cleaning"] .btn-label {
+  opacity: 0;
+  transform: scale(0.75);
+}
+
+.app[data-state="cleaning"] .btn-percent {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.app[data-state="done"] .btn-label,
+.app[data-state="done"] .btn-percent {
+  opacity: 0;
+  transform: scale(0.75);
+}
+
+.app[data-state="done"] .check-svg {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.app[data-state="done"] .check-path {
+  animation: drawCheck 0.55s var(--ease-out-expo) 0.08s forwards;
+}
+
+@keyframes drawCheck {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ===== Linha de status ===== */
+.status-text {
+  font-size: clamp(0.95rem, 1.6vw, 1.05rem);
+  font-weight: 500;
+  color: var(--text-muted);
+  letter-spacing: 0.01em;
+  min-height: 1.4em;
+  text-align: center;
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  animation: fadeSlideUp 0.6s var(--ease-out-expo) 0.65s forwards;
+  transition: color 0.3s ease, transform 0.25s ease, opacity 0.25s ease;
+}
+
+.status-text.is-updating {
+  opacity: 0;
+  transform: translate3d(0, 4px, 0);
+}
+
+.app[data-state="cleaning"] .status-text {
+  color: var(--text-light);
+}
+
+.app[data-state="done"] .status-text {
+  color: var(--white);
+}
+
+/* ===== Rodapé do palco: status + ações rápidas ===== */
+.stage-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  animation: fadeSlideUp 0.6s var(--ease-out-expo) 0.8s forwards;
+}
+
+.chip-btn {
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--text-light);
+  background-color: rgba(10, 10, 10, 0.72);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 8px 16px;
+  cursor: pointer;
+  transition:
+    color 0.25s ease,
+    border-color 0.25s ease,
+    background-color 0.25s ease,
+    transform 0.25s var(--ease-elastic),
+    box-shadow 0.25s ease,
+    opacity 0.25s ease;
+}
+
+@media (hover: hover) {
+  .chip-btn:hover:not(:disabled) {
+    color: var(--white);
+    border-color: rgba(255, 255, 255, 0.55);
+    background-color: #111111;
+    transform: translateY(-1px);
+    box-shadow: 0 0 22px -6px rgba(255, 255, 255, 0.35);
+  }
+}
+
+.chip-btn:active:not(:disabled),
+.chip-btn.is-pressed {
+  transform: scale(0.95);
+}
+
+.chip-btn:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 3px;
+}
+
+.chip-btn:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+
+/* ===== Respeita prefers-reduced-motion ===== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.15s !important;
+  }
+
+  .bg-grid,
+  .radar-ring,
+  .progress-spinner,
+  .btn-glow,
+  .btn-sheen {
+    animation: none !important;
+  }
+
+  .radar-ring,
+  .btn-sheen {
+    display: none;
+  }
+
+  .brand-letter,
+  .brand-subtitle,
+  .status-text,
+  .robot-wrap,
+  .button-orbit {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .app[data-state="done"] .check-path {
+    stroke-dashoffset: 0;
+  }
+}
