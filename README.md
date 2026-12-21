@@ -8,17 +8,22 @@
 
 Otimizador de Windows em formato de app desktop: interface em **HTML, CSS e JavaScript** com **Electron**, e comandos do Windows executados por um backend em **C#**. Tudo roda localmente — sem servidor, sem porta e sem precisar instalar Node.js ou .NET no PC de quem usa.
 
-> **Aviso:** o app apaga arquivos temporários, cache de miniaturas e cache DNS. O botão **Lixeira** esvazia a Lixeira de forma irreversível. Use por sua conta e risco.
+> **Aviso:** o app apaga arquivos temporários, caches e relatórios de erro; algumas ações alteram configurações do Windows e pedem permissão de administrador (UAC). A **Lixeira**, a desativação da hibernação, o reset de rede e outras ações destrutivas pedem confirmação. Use por sua conta e risco.
 
 ## Funcionalidades
 
-- **Limpar** (botão principal): rotina completa que executa temporários + miniaturas + cache DNS em sequência, com progresso e status de cada etapa.
-- **Temporários**: apaga os arquivos do `%temp%` do usuário (arquivos em uso são ignorados).
-- **Miniaturas**: remove o cache de miniaturas e ícones do Explorer (`thumbcache_*.db`, `iconcache_*.db`).
-- **DNS**: limpa o cache DNS com `Clear-DnsClientCache` (plano B: `ipconfig /flushdns`).
-- **Lixeira**: esvazia a Lixeira. Fica fora da rotina completa de propósito, porque é irreversível.
+- **Painel principal** no layout de dashboard: saúde do PC, botão **Otimizar tudo**, **Criar ponto de restauração**, cartões de otimização e estatísticas ao vivo de CPU, RAM e disco.
+- **Limpar temporários**: `%TEMP%`, `C:\Windows\Temp`, Prefetch, cache do Windows Update, shaders do DirectX (`D3DSCache`), relatórios de erro (WER) e miniaturas do Explorer.
+- **Inicialização**: lista os programas que iniciam com o Windows para diagnosticar o boot.
+- **Modo Gamer**: Modo de Jogo, Game DVR desativado, HAGS, prioridade de jogos/rede, mouse 1:1, limpeza de DNS e plano Alto Desempenho.
+- **Liberar memória RAM**: lista os 10 processos que mais consomem RAM no momento.
+- **Privacidade**: impede apps da Microsoft Store de rodarem em segundo plano.
+- **Plano de energia**: ativa o perfil Alto Desempenho.
+- **Guia "Comandos e explicações"**: mostra exatamente o comando de terminal executado por cada botão e por cada função, o que faz, avisos, se pede administrador/reinício e permite executar cada ação individualmente.
+- **Todos os comandos do guia**: segurança/backup, limpeza de armazenamento, planos de energia, otimizações em níveis baixo/médio/alto, restauração completa do padrão do Windows e extras de rede/diagnóstico (reset de rede, DISM + SFC, top RAM, inicialização, ping e uso de disco).
+- **Administrador (UAC)**: ações que precisam de privilégio elevado se relançam automaticamente como administrador via `Start-Process -Verb RunAs`; o resultado é devolvido ao app por arquivos temporários.
 - **Instalador único**: o `.exe` gerado leva o Electron e o backend C# (self-contained), sem exigir nada instalado no outro PC.
-- **Sem administrador**: todas as ações mexem apenas nos dados do usuário.
+- **Recomendado vs. risco**: o botão **Otimizar tudo** não inclui ações irreversíveis ou arriscadas (Lixeira, hibernação, SysMain, desfragmentação, reset de rede, DISM/SFC, WinSxS, Limpeza de Disco e Restaurar padrão); elas ficam no guia com confirmação e avisos.
 
 ## Como funciona
 
@@ -53,8 +58,8 @@ Debooy/
 │   ├── style.css       visual
 │   └── script.js       lógica da interface e chamadas ao backend
 ├── backend/
-│   ├── backend.csproj  projeto C# (console)
-│   └── limpar.cs       comandos: temp, miniaturas, dns, lixeira
+│   ├── backend.csproj  projeto C# (console, net10.0-windows)
+│   └── limpar.cs       ações de limpeza, otimização, diagnóstico e elevação UAC
 ├── build/
 │   ├── icon.ico        ícone do app (exe, instalador e janela)
 │   └── icon.png        versão 256x256 do mesmo ícone
@@ -106,13 +111,16 @@ npm.cmd start
 ### Testando o backend direto
 
 ```powershell
+.\bin-backend\backend.exe power-list
+.\bin-backend\backend.exe top-ram
+.\bin-backend\backend.exe startup-list
+.\bin-backend\backend.exe disk-usage
 .\bin-backend\backend.exe dns
 .\bin-backend\backend.exe miniaturas
 .\bin-backend\backend.exe temp
-.\bin-backend\backend.exe lixeira
 ```
 
-Cada execução imprime a mensagem de resultado (ex.: `Cache DNS limpo`). Ação desconhecida sai com código 2 e mensagem no stderr.
+Cada execução imprime a mensagem de resultado (ex.: `Cache DNS limpo`). Ação desconhecida sai com código 2 e mensagem no stderr. Ações que exigem administrador disparam o UAC automaticamente; no modo elevado interno (`--elevated-run`) a saída é gravada em arquivos temporários e devolvida ao processo original.
 
 ## Gerando o instalador
 
@@ -132,40 +140,28 @@ O instalador sai em `dist\Deblooy Setup 1.0.0.exe`.
 
 ## Adicionando uma nova ação
 
-Exemplo: uma ação `prefetch`.
+Exemplo: uma ação `exemplo`.
 
-1. **C#** (`backend/limpar.cs`): crie a função e adicione o `case` no `switch`:
+1. **C#** (`backend/limpar.cs`): adicione o nome em `Acoes.Conhecidas`, crie o `case` no `switch` de `ExecutarAcao` e, se precisar de administrador, inclua o nome em `Acoes.Admin`.
 
    ```csharp
-   case "prefetch":
-       return LimparPrefetch();
+   "exemplo" => ExecutarCmds(
+       "Exemplo executado.",
+       Ps("Exemplo", """Get-Date""")),
    ```
 
-2. **main.js**: inclua o nome na lista permitida:
+2. **main.js**: inclua o nome em `ACOES_PERMITIDAS` (e em `ACOES_DEMORADAS` se puder demorar).
 
-   ```js
-   const ACOES_PERMITIDAS = new Set(['temp', 'miniaturas', 'dns', 'lixeira', 'prefetch']);
-   ```
+3. **Front/script.js**: adicione o item em `GRUPOS` com `acao: "exemplo"`, comando exibido, descrição, avisos e badges (`admin`, `reiniciar`, `demorado`, `perigoso`). Se quiser confirmação, registre em `CONFIRMACOES`. O botão do guia e o botão do painel (`data-action="exemplo"`) passam a funcionar automaticamente.
 
-3. **Front/script.js**: registre o status em `ACOES` e, se quiser, coloque no `ROTINA_COMPLETA`:
-
-   ```js
-   prefetch: { status: "Limpando prefetch..." },
-   ```
-
-4. **Front/index.html** (se for um botão individual):
-
-   ```html
-   <button type="button" class="chip-btn" data-acao="prefetch">Prefetch</button>
-   ```
-
-5. Recompile: `npm.cmd run backend` e `npm.cmd run dist`.
+4. Recompile: `npm.cmd run backend` e `npm.cmd run dist`.
 
 ## Segurança
 
 - A tela nunca manda o texto do comando para o `main.js`, só o nome da ação (`"temp"`, `"dns"`, ...).
 - O `main.js` valida o nome contra `ACOES_PERMITIDAS`, e o C# valida de novo no `switch`.
-- O `preload.js` expõe apenas `executar(acao)`; a tela não tem acesso ao Node (`nodeIntegration` fica desligado, que é o padrão).
+- O `preload.js` expõe apenas `executar(acao)` e `stats()`; a tela não tem acesso ao Node (`nodeIntegration` fica desligado, que é o padrão).
+- Ações que exigem administrador são relançadas com UAC pelo próprio `backend.exe`; o app nunca recebe comandos livres da tela, apenas nomes de ações permitidas.
 - Não adicione comandos que recebam texto livre da tela, e não carregue páginas externas dentro do app.
 
 ## Problemas comuns
