@@ -34,7 +34,6 @@
       </div>
 
       <div class="topbar-right">
-        <button type="button" id="guide-btn" class="ghost-btn">Comandos e explicações</button>
         <span class="status-pill" id="pc-status">
           <span class="status-dot" aria-hidden="true"></span>
           <span id="pc-status-text">Analisando...</span>
@@ -42,7 +41,16 @@
       </div>
     </header>
 
-    <main class="dashboard">
+    <nav class="tabs" aria-label="Seções do app">
+      <button type="button" class="tab is-active" data-view="panel">Painel</button>
+      <button type="button" class="tab" data-view="clean">Limpeza de disco</button>
+      <button type="button" class="tab" data-view="optimize">Otimizações</button>
+      <button type="button" class="tab" id="tab-guide">Guia de comandos</button>
+    </nav>
+
+    <div class="views">
+      <section class="view is-active" id="view-panel">
+        <main class="dashboard">
       <section class="health-card" aria-label="Saúde do PC">
         <div class="gauge-wrap">
           <svg class="gauge" viewBox="0 0 160 160" aria-hidden="true">
@@ -135,8 +143,27 @@
           <p>Aplica o perfil de alto desempenho.</p>
           <button type="button" class="btn btn-outline card-btn" data-action="power">Otimizar</button>
         </article>
+        </section>
+        </main>
       </section>
-    </main>
+
+      <section class="view" id="view-clean">
+        <div class="view-head">
+          <h2>Limpeza de disco e arquivos</h2>
+          <p>Escolha exatamente o que limpar. Cada botão executa apenas aquela limpeza — você pode limpar só a Lixeira, só os temporários, só o cache de shaders, etc.</p>
+        </div>
+        <div class="action-grid" id="clean-grid"></div>
+      </section>
+
+      <section class="view" id="view-optimize">
+        <div class="view-head">
+          <h2>Otimizações individuais</h2>
+          <p>Aplique somente o que faz sentido para o seu PC. Cada cartão traz um exemplo prático, o comando executado e o que observar antes de usar.</p>
+        </div>
+        <div class="filter-row" id="optimize-filters" role="group" aria-label="Filtrar otimizações"></div>
+        <div class="optimize-content" id="optimize-content"></div>
+      </section>
+    </div>
 
     <section class="stats-row" aria-label="Estatísticas do sistema">
       <div class="stat-card">
