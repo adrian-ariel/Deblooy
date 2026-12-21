@@ -7,85 +7,185 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20viewBox%3D%220%200%2064%2064%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2260%22%20height%3D%2260%22%20rx%3D%2216%22%20fill%3D%22%23000%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%2F%3E%3Cline%20x1%3D%2232%22%20y1%3D%2212%22%20x2%3D%2232%22%20y2%3D%2219%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2211%22%20r%3D%223%22%20fill%3D%22%23fff%22%2F%3E%3Crect%20x%3D%2216%22%20y%3D%2219%22%20width%3D%2232%22%20height%3D%2228%22%20rx%3D%229%22%20fill%3D%22%23fff%22%2F%3E%3Ccircle%20cx%3D%2226%22%20cy%3D%2231%22%20r%3D%224%22%20fill%3D%22%23000%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%2231%22%20r%3D%224%22%20fill%3D%22%23000%22%2F%3E%3Crect%20x%3D%2226%22%20y%3D%2239%22%20width%3D%2212%22%20height%3D%223%22%20rx%3D%221.5%22%20fill%3D%22%23000%22%2F%3E%3Crect%20x%3D%2210%22%20y%3D%2228%22%20width%3D%224%22%20height%3D%2210%22%20rx%3D%222%22%20fill%3D%22%23fff%22%2F%3E%3Crect%20x%3D%2250%22%20y%3D%2228%22%20width%3D%224%22%20height%3D%2210%22%20rx%3D%222%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- Fundo animado: grade e canvas de partículas/efeitos -->
   <div class="bg-grid" aria-hidden="true"></div>
-  <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
 
-  <main class="app" id="app" data-state="idle">
-    <!-- Cabeçalho superior esquerdo -->
-    <header class="brand">
-      <div class="robot-wrap" aria-hidden="true">
-        <svg class="robot-icon" viewBox="0 0 64 64" width="44" height="44" xmlns="http://www.w3.org/2000/svg">
-          <rect x="2" y="2" width="60" height="60" rx="16" fill="#000" stroke="#fff" stroke-width="3"/>
-          <g class="robot-antenna">
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="robot-wrap" aria-hidden="true">
+          <svg class="robot-icon" viewBox="0 0 64 64" width="34" height="34" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="2" width="60" height="60" rx="16" fill="#000" stroke="#fff" stroke-width="3"/>
             <line x1="32" y1="12" x2="32" y2="19" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
             <circle cx="32" cy="11" r="3" fill="#fff"/>
-          </g>
-          <rect x="16" y="19" width="32" height="28" rx="9" fill="#fff"/>
-          <circle class="robot-eye robot-eye-left" cx="26" cy="31" r="4" fill="#000"/>
-          <circle class="robot-eye robot-eye-right" cx="38" cy="31" r="4" fill="#000"/>
-          <rect class="robot-mouth-neutral" x="26" y="39" width="12" height="3" rx="1.5" fill="#000"/>
-          <path class="robot-mouth-smile" d="M25 38.5 C27.5 43.2 36.5 43.2 39 38.5" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/>
-          <rect x="10" y="28" width="4" height="10" rx="2" fill="#fff"/>
-          <rect x="50" y="28" width="4" height="10" rx="2" fill="#fff"/>
-        </svg>
+            <rect x="16" y="19" width="32" height="28" rx="9" fill="#fff"/>
+            <circle cx="26" cy="31" r="4" fill="#000"/>
+            <circle cx="38" cy="31" r="4" fill="#000"/>
+            <rect x="26" y="39" width="12" height="3" rx="1.5" fill="#000"/>
+            <rect x="10" y="28" width="4" height="10" rx="2" fill="#fff"/>
+            <rect x="50" y="28" width="4" height="10" rx="2" fill="#fff"/>
+          </svg>
+        </div>
+        <h1 class="brand-name">Deblooy</h1>
+        <span class="brand-subtitle">Otimizador de Windows</span>
       </div>
-      <div class="brand-text">
-        <h1 class="brand-name" id="brand-name" aria-label="Deblooy">Deblooy</h1>
-        <p class="brand-subtitle">Otimizador de Windows</p>
+
+      <div class="topbar-right">
+        <button type="button" id="guide-btn" class="ghost-btn">Comandos e explicações</button>
+        <span class="status-pill" id="pc-status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="pc-status-text">Analisando...</span>
+        </span>
       </div>
     </header>
 
-    <!-- Área central com botão único e status -->
-    <section class="stage">
-      <div class="button-orbit" id="button-orbit">
-        <!-- Anéis radar em repouso -->
-        <span class="radar-ring radar-ring-1" aria-hidden="true"></span>
-        <span class="radar-ring radar-ring-2" aria-hidden="true"></span>
-        <span class="radar-ring radar-ring-3" aria-hidden="true"></span>
-
-        <!-- Anel giratório e progresso (visível durante a limpeza) -->
-        <svg class="progress-svg" viewBox="0 0 240 240" aria-hidden="true">
-          <circle class="progress-track" cx="120" cy="120" r="110" />
-          <circle class="progress-bar" id="progress-bar" cx="120" cy="120" r="110" />
-          <circle class="progress-spinner" cx="120" cy="120" r="110" />
-        </svg>
-
-        <!-- Botão principal único -->
-        <button  type="button" id="clean-btn" class="clean-btn" aria-describedby="status-text">
-          <span class="btn-glow" aria-hidden="true"></span>
-          <span class="btn-sheen" aria-hidden="true"></span>
-          <span class="ripple-layer" id="ripple-layer" aria-hidden="true"></span>
-
-          <span class="btn-content">
-            <span class="btn-label" id="btn-label">Limpar</span>
-            <span class="btn-percent" id="btn-percent" aria-hidden="true">0%</span>
-            <svg class="check-svg" viewBox="0 0 64 64" aria-hidden="true">
-              <path class="check-path" d="M16 33 L27 44 L48 21" />
-            </svg>
-          </span>
-        </button>
-      </div>
-
-      <div class="stage-footer">
-        <p class="status-text" id="status-text" role="status" aria-live="polite" aria-atomic="true">
-          Pronto para limpar
-        </p>
-
-        <!-- Ações individuais: cada botão chama uma função do backend C# -->
-        <div class="quick-actions" id="quick-actions" role="group" aria-label="Ações individuais">
-          <button type="button" class="chip-btn" data-acao="temp" title="Apaga os arquivos temporários do usuário">Temporários</button>
-          <button type="button" class="chip-btn" data-acao="miniaturas" title="Limpa o cache de miniaturas e ícones do Explorer">Miniaturas</button>
-          <button type="button" class="chip-btn" data-acao="dns" title="Limpa o cache do resolvedor DNS">DNS</button>
-          <button type="button" class="chip-btn" data-acao="lixeira" title="Esvazia a Lixeira (ação irreversível)">Lixeira</button>
+    <main class="dashboard">
+      <section class="health-card" aria-label="Saúde do PC">
+        <div class="gauge-wrap">
+          <svg class="gauge" viewBox="0 0 160 160" aria-hidden="true">
+            <circle class="gauge-track" cx="80" cy="80" r="66"/>
+            <circle class="gauge-bar" id="gauge-bar" cx="80" cy="80" r="66"/>
+          </svg>
+          <div class="gauge-center">
+            <strong id="health-score">--</strong>
+            <span>Saúde do PC</span>
+          </div>
         </div>
+
+        <p class="health-text" id="health-text">Analisando o sistema...</p>
+
+        <div class="health-actions">
+          <button type="button" id="optimize-all-btn" class="btn btn-primary" data-action="optimize-all">Otimizar tudo</button>
+          <button type="button" id="restore-point-btn" class="btn btn-outline" data-action="restore-point">Criar ponto de restauração</button>
+        </div>
+      </section>
+
+      <section class="cards-grid" aria-label="Otimizações">
+        <article class="feature-card">
+          <div class="card-top">
+            <span class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5"/><path d="M14 11v5"/></svg>
+            </span>
+            <button type="button" class="info-btn" data-guide="btn-clean-temp" title="Ver comandos e explicação" aria-label="Ver comandos de Limpar temporários">?</button>
+          </div>
+          <h2>Limpar temporários</h2>
+          <p>Remove cache e arquivos inúteis do sistema.</p>
+          <button type="button" class="btn btn-outline card-btn" data-action="clean-temp">Otimizar</button>
+        </article>
+
+        <article class="feature-card">
+          <div class="card-top">
+            <span class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6"/><path d="M12 22v-6"/><path d="M4.93 4.93l4.24 4.24"/><path d="M14.83 14.83l4.24 4.24"/><path d="M2 12h6"/><path d="M22 12h-6"/><path d="M4.93 19.07l4.24-4.24"/><path d="M14.83 9.17l4.24-4.24"/></svg>
+            </span>
+            <button type="button" class="info-btn" data-guide="btn-startup" title="Ver comandos e explicação" aria-label="Ver comandos de Inicialização">?</button>
+          </div>
+          <h2>Inicialização</h2>
+          <p>Lista apps que atrasam o boot.</p>
+          <button type="button" class="btn btn-outline card-btn" data-action="startup">Verificar</button>
+        </article>
+
+        <article class="feature-card">
+          <div class="card-top">
+            <span class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4"/><path d="M8 10v4"/><circle cx="15.5" cy="11" r="1" fill="currentColor"/><circle cx="18" cy="14" r="1" fill="currentColor"/></svg>
+            </span>
+            <button type="button" class="info-btn" data-guide="btn-gamer-mode" title="Ver comandos e explicação" aria-label="Ver comandos de Modo Gamer">?</button>
+          </div>
+          <h2>Modo Gamer</h2>
+          <p>Prioriza CPU e GPU para seus jogos.</p>
+          <button type="button" class="btn btn-outline card-btn" data-action="gamer-mode">Otimizar</button>
+        </article>
+
+        <article class="feature-card">
+          <div class="card-top">
+            <span class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v4"/><path d="M15 2v4"/><path d="M9 18v4"/><path d="M15 18v4"/><path d="M2 9h4"/><path d="M2 15h4"/><path d="M18 9h4"/><path d="M18 15h4"/></svg>
+            </span>
+            <button type="button" class="info-btn" data-guide="btn-ram-check" title="Ver comandos e explicação" aria-label="Ver comandos de Liberar memória RAM">?</button>
+          </div>
+          <h2>Liberar memória RAM</h2>
+          <p>Mostra processos que mais consomem RAM.</p>
+          <button type="button" class="btn btn-outline card-btn" data-action="ram-check">Verificar</button>
+        </article>
+
+        <article class="feature-card">
+          <div class="card-top">
+            <span class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+            </span>
+            <button type="button" class="info-btn" data-guide="btn-privacy" title="Ver comandos e explicação" aria-label="Ver comandos de Privacidade">?</button>
+          </div>
+          <h2>Privacidade</h2>
+          <p>Impede apps em segundo plano.</p>
+          <button type="button" class="btn btn-outline card-btn" data-action="privacy">Otimizar</button>
+        </article>
+
+        <article class="feature-card">
+          <div class="card-top">
+            <span class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+            </span>
+            <button type="button" class="info-btn" data-guide="btn-power" title="Ver comandos e explicação" aria-label="Ver comandos de Plano de energia">?</button>
+          </div>
+          <h2>Plano de energia</h2>
+          <p>Aplica o perfil de alto desempenho.</p>
+          <button type="button" class="btn btn-outline card-btn" data-action="power">Otimizar</button>
+        </article>
+      </section>
+    </main>
+
+    <section class="stats-row" aria-label="Estatísticas do sistema">
+      <div class="stat-card">
+        <div class="stat-head"><span>CPU</span><strong id="stat-cpu">--%</strong></div>
+        <div class="stat-bar"><i id="bar-cpu"></i></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-head"><span>RAM</span><strong id="stat-ram">--%</strong></div>
+        <div class="stat-bar"><i id="bar-ram"></i></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-head"><span>Disco</span><strong id="stat-disk">--%</strong></div>
+        <div class="stat-bar"><i id="bar-disk"></i></div>
+      </div>
+      <div class="stat-card" title="A leitura de temperatura depende dos sensores do hardware e pode não estar disponível neste PC.">
+        <div class="stat-head"><span>Temperatura</span><strong id="stat-temp">N/D</strong></div>
+        <div class="stat-bar"><i id="bar-temp"></i></div>
       </div>
     </section>
-  </main>
+  </div>
+
+  <!-- Painel de comandos e explicações -->
+  <div id="guide" class="guide hidden" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+    <div class="guide-panel">
+      <header class="guide-head">
+        <div>
+          <h2 id="guide-title">Comandos e explicações</h2>
+          <p>Veja exatamente o que cada botão executa no terminal, o que faz e o que observar antes de usar.</p>
+        </div>
+        <button type="button" id="guide-close" class="btn btn-outline">Fechar</button>
+      </header>
+      <nav id="guide-nav" class="guide-nav" aria-label="Categorias do guia"></nav>
+      <div id="guide-content" class="guide-content"></div>
+    </div>
+  </div>
+
+  <!-- Modal de confirmação / carregamento / resultado -->
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <header class="modal-head">
+        <h2 id="modal-title"></h2>
+        <button type="button" id="modal-close" class="icon-btn" aria-label="Fechar">×</button>
+      </header>
+      <div id="modal-body" class="modal-body"></div>
+      <footer id="modal-footer" class="modal-footer"></footer>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="script.js"></script>
 </body>
